@@ -1,0 +1,7 @@
+dist/
+.DS_Store
+# Project notes live in the private repository community_plus-notes
+/CLAUDE.md
+/KONZEPT*.md
+/NOTES.md
+temp/*

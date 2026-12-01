@@ -514,3 +514,109 @@ function community_plus_import_plan($permissions, $user_albums, $community_conf,
 
   return $plan;
 }
+
+/**
+ * What to do about the home album of a user at a page view (KONZEPT.md 7.1).
+ * While Community is still active, it creates its own user albums; Community
+ * Plus then takes those over instead of creating a second album.
+ *
+ * @param array $conf normalized plugin configuration
+ * @param bool $is_member
+ * @param bool $has_row the user has a row in the home album table
+ * @param bool $album_exists the album of that row exists
+ * @param bool $parent_exists the configured location exists (always true for the top level)
+ * @param bool $community_album Community has a user album for this user
+ * @param bool $community_creates Community is active and creates user albums
+ * @return string 'none', 'adopt' (take over the album of Community), 'wait'
+ *   (Community will create it), 'create', or 'recreate' (row points to a deleted album)
+ */
+function community_plus_home_album_action($conf, $is_member, $has_row, $album_exists, $parent_exists, $community_album=false, $community_creates=false)
+{
+  if ($has_row and $album_exists)
+  {
+    return 'none';
+  }
+  if (!$conf['home_albums'] or !$is_member)
+  {
+    return 'none';
+  }
+  if ($community_album)
+  {
+    return 'adopt';
+  }
+  if ($community_creates)
+  {
+    return 'wait';
+  }
+  if (!$parent_exists)
+  {
+    return 'none';
+  }
+  return $has_row ? 'recreate' : 'create';
+}
+
+/**
+ * Empty albums a user may see (KONZEPT.md 11): the core hides every album
+ * without photos from non-admins by putting it on the list of forbidden
+ * albums. Albums that are forbidden for real (private without grant, locked)
+ * stay forbidden. Of the others, those with a role of the user, also
+ * inherited, are shown again. Trash albums never.
+ *
+ * @param int[] $forbidden all forbidden albums of the user
+ * @param int[] $really_forbidden albums forbidden by the permissions alone
+ * @param array $uppercats cat_id => array of album ids, top first (for the candidates)
+ * @param int[] $role_albums albums with an entry for one of the subjects of the user
+ * @param int[] $trash trash albums
+ * @return int[] albums to remove from the forbidden list
+ */
+function community_plus_visible_empty_albums($forbidden, $really_forbidden, $uppercats, $role_albums, $trash)
+{
+  $really = array_flip(array_map('intval', $really_forbidden));
+  $roles = array_flip(array_map('intval', $role_albums));
+  $trash = array_flip(array_map('intval', $trash));
+
+  $visible = array();
+  foreach (array_unique(array_map('intval', $forbidden)) as $cat_id)
+  {
+    if (isset($really[$cat_id]) or isset($trash[$cat_id]) or !isset($uppercats[$cat_id]))
+    {
+      continue;
+    }
+    // a forbidden parent hides the album as well
+    $blocked = false;
+    $has_role = false;
+    foreach ($uppercats[$cat_id] as $id)
+    {
+      if (isset($really[(int)$id]) or isset($trash[(int)$id]))
+      {
+        $blocked = true;
+      }
+      if (isset($roles[(int)$id]))
+      {
+        $has_role = true;
+      }
+    }
+    if ($has_role and !$blocked)
+    {
+      $visible[] = $cat_id;
+    }
+  }
+  sort($visible);
+  return $visible;
+}
+
+/**
+ * Name of a new album: trimmed, without tags, at most 255 characters.
+ *
+ * @param string $name
+ * @return string empty if nothing is left
+ */
+function community_plus_clean_album_name($name)
+{
+  $name = trim(preg_replace('/\s+/u', ' ', strip_tags((string)$name)));
+  if (function_exists('mb_substr'))
+  {
+    return mb_substr($name, 0, 255);
+  }
+  return substr($name, 0, 255);
+}

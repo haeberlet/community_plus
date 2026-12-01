@@ -10,7 +10,7 @@ defined('PHPWG_ROOT_PATH') or die('Hacking attempt!');
  * Albums with the fields the rules need.
  *
  * @param int[] $cat_ids
- * @return array cat_id => array('id', 'name', 'id_uppercat', 'uppercats', 'status', 'visible' (bool))
+ * @return array cat_id => array('id', 'name', 'id_uppercat', 'uppercats', 'status', 'visible' (bool), 'permalink')
  */
 function community_plus_albums($cat_ids)
 {
@@ -20,7 +20,7 @@ function community_plus_albums($cat_ids)
     return array();
   }
   $query = '
-SELECT id, name, id_uppercat, uppercats, status, visible
+SELECT id, name, id_uppercat, uppercats, status, visible, permalink
   FROM '.CATEGORIES_TABLE.'
   WHERE id IN ('.implode(',', $cat_ids).')
 ;';

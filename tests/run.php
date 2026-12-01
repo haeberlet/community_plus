@@ -338,6 +338,52 @@ check('user albums for single users only: rule skipped',
   array('skipped', array('single_user_home')),
   array($users_only['rows'][0]['status'], $users_only['rows'][0]['notes']));
 
+// --- home albums (KONZEPT.md 7.1) -----------------------------------------------
+
+$home_on = community_plus_normalize_conf(array('home_albums' => true));
+$home_off = community_plus_normalize_conf(array('home_albums' => false));
+check('member without home album gets one', 'create', community_plus_home_album_action($home_on, true, false, false, true));
+check('existing home album stays', 'none', community_plus_home_album_action($home_on, true, true, true, true));
+check('deleted home album comes back', 'recreate', community_plus_home_album_action($home_on, true, true, false, true));
+check('no home albums when switched off', 'none', community_plus_home_album_action($home_off, true, false, false, true));
+check('switched off keeps existing ones untouched', 'none', community_plus_home_album_action($home_off, true, true, true, true));
+check('non-members get none', 'none', community_plus_home_album_action($home_on, false, false, false, true));
+check('missing location: none', 'none', community_plus_home_album_action($home_on, true, false, false, false));
+check('album of Community is taken over', 'adopt', community_plus_home_album_action($home_on, true, false, false, true, true, true));
+check('Community will create one: wait', 'wait', community_plus_home_album_action($home_on, true, false, false, true, false, true));
+check('deleted home album, Community active: take its album', 'adopt', community_plus_home_album_action($home_on, true, true, false, true, true, true));
+check('existing home album wins over Community', 'none', community_plus_home_album_action($home_on, true, true, true, true, true, true));
+check('Community album, but home albums off', 'none', community_plus_home_album_action($home_off, true, false, false, true, true, true));
+
+// --- empty albums (KONZEPT.md 11) -----------------------------------------------
+// 1 Community > 44 Alice (empty) > 50 Runde (empty); 7 private album; 9 trash
+$up = array(44 => array(1, 44), 50 => array(1, 44, 50), 60 => array(7, 60), 9 => array(1, 44, 9), 70 => array(70));
+check('empty album with own role is shown',
+  array(44, 50),
+  community_plus_visible_empty_albums(array(44, 50, 7, 60, 9, 70), array(7), $up, array(44), array(9)));
+check('role inherited from a parent counts',
+  array(44, 50),
+  community_plus_visible_empty_albums(array(44, 50), array(), $up, array(1), array()));
+check('really forbidden albums stay hidden',
+  array(),
+  community_plus_visible_empty_albums(array(7, 60), array(7), $up, array(7, 60), array()));
+check('below a really forbidden parent stays hidden',
+  array(),
+  community_plus_visible_empty_albums(array(60), array(7), $up, array(60), array()));
+check('without a role nothing is shown',
+  array(),
+  community_plus_visible_empty_albums(array(44, 50, 70), array(), $up, array(), array()));
+check('trash albums are never shown',
+  array(44),
+  community_plus_visible_empty_albums(array(44, 9), array(), $up, array(1), array(9)));
+
+// --- album names --------------------------------------------------------------------
+
+check('name is trimmed', 'Runde 3', community_plus_clean_album_name('  Runde   3 '));
+check('tags are removed', 'Runde 3', community_plus_clean_album_name('<b>Runde</b> 3'));
+check('only blanks give nothing', '', community_plus_clean_album_name("  \n "));
+check('long names are cut', 255, strlen(community_plus_clean_album_name(str_repeat('a', 300))));
+
 // ---------------------------------------------------------------------------------
 
 echo $checks . ' checks, ' . $failures . ' failures' . "\n";

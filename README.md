@@ -7,7 +7,7 @@ Community Plus is an **independent plugin** that replaces the plugin
 [Community](https://github.com/plegall/Piwigo-community). It is not made by the
 authors of Community.
 
-Work in progress. Version 0.1 (milestone 1) contains:
+Work in progress. The current state (milestones 1 and 2) contains:
 
 - **Roles at albums:** contribute, edit, manage, owner, each including the one
   before. Roles are given to members, groups or all members and apply to all
@@ -16,9 +16,14 @@ Work in progress. Version 0.1 (milestone 1) contains:
   in the toolbar of the album, add members and groups, change and remove roles.
   Inherited roles are shown, and a warning appears for members who do not see
   the album.
+- **Home albums:** every member gets an album of their own at the first page
+  view and is its owner. A deleted home album comes back.
+- **New sub-album:** everybody with at least "contribute" creates sub-albums from
+  the toolbar and becomes their owner.
+- **Empty albums** are visible for members with a role there.
 - **Settings page:** home albums (location, for whom) and the number of days
-  deleted photos stay in the trash. Home albums and the trash themselves come
-  with later milestones.
+  deleted photos stay in the trash. The trash itself comes with a later
+  milestone.
 - **Takeover from Community:** user albums become home albums, upload
   permissions become the role "contribute". A preview shows what is taken over,
   extended, simplified or left out. Community itself stays unchanged.

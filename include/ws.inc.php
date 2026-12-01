@@ -1,6 +1,8 @@
 <?php
 defined('PHPWG_ROOT_PATH') or die('Hacking attempt!');
 
+include_once(COMMUNITY_PLUS_PATH . 'include/albums.inc.php');
+
 /**
  * Event handler: registers the web service methods of the plugin.
  *
@@ -31,6 +33,69 @@ function community_plus_ws_add_methods($arr)
     'Sets, changes or removes the role of a member, a group or all members at an album. Owners of the album and admins only.',
     null,
     array('post_only' => true)
+    );
+
+  $service->addMethod(
+    'communityPlus.albums.create',
+    'community_plus_ws_albums_create',
+    array(
+      'parent_id' => array('type' => WS_TYPE_ID),
+      'name' => array(),
+      'pwg_token' => array(),
+      ),
+    'Creates a sub-album; the current user becomes its owner. Needs at least the role "contribute" at the parent album.',
+    null,
+    array('post_only' => true)
+    );
+}
+
+/**
+ * API method
+ * @param mixed[] $params
+ *    @option int parent_id
+ *    @option string name
+ *    @option string pwg_token
+ */
+function community_plus_ws_albums_create($params, &$service)
+{
+  global $user;
+
+  if (get_pwg_token() != $params['pwg_token'])
+  {
+    return new PwgError(403, 'Invalid security token');
+  }
+  if (is_a_guest() or 'generic' == $user['status'])
+  {
+    return new PwgError(401, 'Access denied');
+  }
+
+  $parent_id = (int)$params['parent_id'];
+  if (empty(community_plus_albums(array($parent_id))))
+  {
+    return new PwgError(404, 'Invalid album');
+  }
+  if (in_array($parent_id, community_plus_trash_albums())
+    or !community_plus_can('create_subalbum', community_plus_current_role($parent_id)))
+  {
+    return new PwgError(403, 'Access denied');
+  }
+
+  // Piwigo adds slashes to request variables
+  $name = community_plus_clean_album_name(stripslashes($params['name']));
+  if ('' === $name)
+  {
+    return new PwgError(WS_ERR_INVALID_PARAM, l10n('The name must not be empty.'));
+  }
+
+  $album = community_plus_create_album($name, $parent_id, $user['id']);
+  if (!is_array($album))
+  {
+    return new PwgError(500, $album);
+  }
+
+  return array(
+    'id' => $album['id'],
+    'url' => make_index_url(array('category' => $album)),
     );
 }
 

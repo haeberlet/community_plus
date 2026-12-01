@@ -35,6 +35,15 @@ $lang['This role has no effect here, a higher one is inherited.'] = 'Ce rôle n�
 $lang['Nobody has a role in this album yet.'] = 'Personne n’a encore de rôle dans cet album.';
 $lang['The change could not be saved.'] = 'La modification n’a pas pu être enregistrée.';
 
+// albums
+$lang['New sub-album'] = 'Nouveau sous-album';
+$lang['New sub-album in "%s"'] = 'Nouveau sous-album dans « %s »';
+$lang['Create album'] = 'Créer';
+$lang['The name must not be empty.'] = 'Le nom ne doit pas être vide.';
+$lang['The album could not be created.'] = 'L’album n’a pas pu être créé.';
+$lang['empty'] = 'vide';
+$lang['Empty albums'] = 'Albums vides';
+
 // settings
 $lang['Settings for all albums. Owners of an album and admins give roles at single albums in the gallery, under "Rights".'] = 'Réglages pour tous les albums. Les propriétaires d’un album et les administrateurs donnent les rôles d’un album dans la galerie, sous « Droits ».';
 $lang['Home albums'] = 'Albums personnels';

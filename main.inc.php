@@ -26,6 +26,14 @@ define('COMMUNITY_PLUS_CHECKSUM_TABLE', $prefixeTable . 'community_plus_checksum
 include_once(COMMUNITY_PLUS_PATH . 'include/functions_logic.inc.php');
 include_once(COMMUNITY_PLUS_PATH . 'include/functions_db.inc.php');
 
+// The configuration is needed from "user_init" on, which comes before
+// "init"; the core loads it from the database before the plugins.
+global $conf;
+$conf['community_plus'] = community_plus_normalize_conf(
+  (isset($conf['community_plus']) and is_string($conf['community_plus'])) ? safe_unserialize($conf['community_plus'])
+    : (isset($conf['community_plus']) ? $conf['community_plus'] : array())
+  );
+
 add_event_handler('init', 'community_plus_init');
 
 // clean-up of the plugin tables
@@ -38,20 +46,19 @@ add_event_handler('delete_group', 'community_plus_delete_group');
 add_event_handler('ws_add_methods', 'community_plus_ws_add_methods',
   EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/ws.inc.php');
 
-// album page: "Rights" in the toolbar of the theme
+// every page view: home album of the member, empty albums he may see
+add_event_handler('user_init', 'community_plus_user_init',
+  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/albums.inc.php');
+
+// album page: buttons in the toolbar of the theme, empty sub-albums
 add_event_handler('loc_end_index', 'community_plus_index_buttons',
-  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/rights_ui.inc.php');
+  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/toolbar.inc.php');
 
 /**
- * Loads the plugin configuration and language files.
+ * Loads the language files.
  */
 function community_plus_init()
 {
-  global $conf;
-
-  $stored = isset($conf['community_plus']) ? safe_unserialize($conf['community_plus']) : array();
-  $conf['community_plus'] = community_plus_normalize_conf($stored);
-
   load_language('plugin.lang', COMMUNITY_PLUS_PATH);
 
   // The core reads local/language/<code>.lang.php before this event, so the

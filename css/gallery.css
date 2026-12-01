@@ -1,4 +1,5 @@
-/* Community Plus: rights dialog. Colours follow the theme: light by default,
+/* Community Plus in the gallery: rights dialog, new sub-album, empty albums.
+   Colours follow the theme: light by default,
    dark when the page background is dark (set by js/rights.js). */
 
 #communityPlusRightsButton .community-plus-icon { vertical-align: middle; }
@@ -121,3 +122,45 @@ html.community-plus-noscroll { overflow: hidden; }
 .community-plus-menu hr { border: none; border-top: 1px solid var(--cp-line); margin: 4px 6px; }
 .community-plus-rm .community-plus-t { color: var(--cp-danger); }
 .community-plus-why { color: var(--cp-muted); font-size: 12px; padding: 4px 10px 6px 34px; }
+
+/* "New sub-album": small window below the button */
+.community-plus-pop {
+  --cp-bg: #ffffff; --cp-field: #ffffff; --cp-line: #d6d9dd; --cp-fg: #1f2328; --cp-muted: #656d76;
+  --cp-accent: #2f6fdb; --cp-accent-fg: #ffffff; --cp-danger: #c4342d;
+  position: fixed; z-index: 2000; box-sizing: border-box;
+  background: var(--cp-bg); color: var(--cp-fg); border: 1px solid var(--cp-line); border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .3); padding: 12px; display: grid; gap: 10px;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: left;
+}
+.community-plus-pop.community-plus-dark {
+  --cp-bg: #24272b; --cp-field: #121315; --cp-line: #33373c; --cp-fg: #e6e7e9; --cp-muted: #9aa0a6;
+  --cp-accent: #5b9cff; --cp-accent-fg: #0b1a2e; --cp-danger: #ff7b7b;
+}
+.community-plus-pop[hidden] { display: none; }
+.community-plus-pop h4 { margin: 0; font-size: 14px; font-weight: 600; color: var(--cp-fg); }
+.community-plus-pop input {
+  width: 100%; box-sizing: border-box; background: var(--cp-field); color: var(--cp-fg);
+  border: 1px solid var(--cp-line); border-radius: 6px; padding: 7px 9px; font: inherit;
+}
+.community-plus-pop input:focus { border-color: var(--cp-accent); outline: none; }
+.community-plus-pop-row { display: flex; justify-content: flex-end; }
+.community-plus-pop-error { margin: 0; color: var(--cp-danger); font-size: 13px; }
+.community-plus-pop .community-plus-btn:disabled { opacity: .6; cursor: default; }
+
+/* Empty albums after the album tiles (KONZEPT.md 11): colours from the theme */
+.community-plus-empty-albums {
+  display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 20px; padding: 0 15px; clear: both; text-align: left;
+}
+.community-plus-empty-album {
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center;
+  min-width: 180px; max-width: 280px; padding: 10px 14px 10px 10px; border-radius: 6px;
+  border: 1px solid rgba(127, 127, 127, .35); text-decoration: none !important; color: inherit !important; opacity: .9;
+}
+.community-plus-empty-album:hover, .community-plus-empty-album:focus-visible { opacity: 1; }
+/* placeholder in the format of a thumbnail, so it reads as "album without a photo" */
+.community-plus-empty-box {
+  grid-row: span 2; display: grid; place-items: center; width: 64px; height: 48px;
+  border: 1px dashed currentColor; border-radius: 4px; opacity: .45;
+}
+.community-plus-empty-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-plus-empty-sub { font-size: 12px; opacity: .7; }

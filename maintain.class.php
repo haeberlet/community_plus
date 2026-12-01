@@ -104,7 +104,11 @@ CREATE TABLE IF NOT EXISTS `'.$this->tables['checksum'].'` (
 )
 ;');
 
-    $stored = isset($conf['community_plus']) ? safe_unserialize($conf['community_plus']) : array();
+    $stored = isset($conf['community_plus']) ? $conf['community_plus'] : array();
+    if (is_string($stored))
+    {
+      $stored = safe_unserialize($stored);
+    }
     conf_update_param('community_plus', community_plus_normalize_conf($stored), true);
   }
 

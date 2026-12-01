@@ -1,0 +1,344 @@
+<?php
+/**
+ * Tests for the pure business rules. Needs no Piwigo and no database.
+ *
+ *   php tests/run.php
+ */
+
+if (PHP_SAPI !== 'cli')
+{
+  die('Hacking attempt!');
+}
+
+define('PHPWG_ROOT_PATH', './');
+require dirname(__DIR__) . '/include/functions_logic.inc.php';
+
+$failures = 0;
+$checks = 0;
+
+function check($label, $expected, $actual)
+{
+  global $failures, $checks;
+
+  $checks++;
+  if ($expected !== $actual)
+  {
+    $failures++;
+    echo 'FAIL  ' . $label . "\n"
+      . '      expected ' . var_export($expected, true) . "\n"
+      . '      actual   ' . var_export($actual, true) . "\n";
+  }
+}
+
+const NONE = COMMUNITY_PLUS_ROLE_NONE;
+const CONTRIBUTE = COMMUNITY_PLUS_ROLE_CONTRIBUTE;
+const EDIT = COMMUNITY_PLUS_ROLE_EDIT;
+const MANAGE = COMMUNITY_PLUS_ROLE_MANAGE;
+const OWNER = COMMUNITY_PLUS_ROLE_OWNER;
+
+// --- tasks per role (KONZEPT.md 5.2) ------------------------------------------
+
+check('contribute may upload', true, community_plus_can('upload', CONTRIBUTE));
+check('contribute may create sub-albums', true, community_plus_can('create_subalbum', CONTRIBUTE));
+check('contribute may delete own photos', true, community_plus_can('delete_own', CONTRIBUTE));
+check('contribute may not edit others', false, community_plus_can('edit_others', CONTRIBUTE));
+check('edit may edit others', true, community_plus_can('edit_others', EDIT));
+check('edit may not add others', false, community_plus_can('add_others', EDIT));
+check('manage may add others', true, community_plus_can('add_others', MANAGE));
+check('manage may delete photos of others', true, community_plus_can('delete_others', MANAGE));
+check('manage may edit the album', true, community_plus_can('edit_album', MANAGE));
+check('manage may not move the album', false, community_plus_can('move_album', MANAGE));
+check('manage may not delete the album', false, community_plus_can('delete_album', MANAGE));
+check('manage may not manage rights', false, community_plus_can('manage_rights', MANAGE));
+check('owner may move the album', true, community_plus_can('move_album', OWNER));
+check('owner may delete the album', true, community_plus_can('delete_album', OWNER));
+check('owner may manage rights', true, community_plus_can('manage_rights', OWNER));
+check('no role, no upload', false, community_plus_can('upload', NONE));
+check('unknown task is refused', false, community_plus_can('format_disk', OWNER));
+
+// --- subjects -----------------------------------------------------------------
+
+check('user key', 'u:7', community_plus_subject_key('user', 7));
+check('group key', 'g:3', community_plus_subject_key('group', '3'));
+check('all key', 'all', community_plus_subject_key('all', 99));
+check('unknown subject type', null, community_plus_subject_key('guest', 1));
+check('parse user', array('type' => 'user', 'id' => 7), community_plus_parse_subject('u:7'));
+check('parse group', array('type' => 'group', 'id' => 3), community_plus_parse_subject('g:3'));
+check('parse all', array('type' => 'all', 'id' => 0), community_plus_parse_subject('all'));
+check('parse rejects zero id', null, community_plus_parse_subject('u:0'));
+check('parse rejects garbage', null, community_plus_parse_subject('u:7;DROP'));
+check('member subjects',
+  array('u:7', 'g:3', 'g:4', 'all'),
+  community_plus_user_subjects(7, array(3, 4), true));
+check('non-member has no "all"',
+  array('u:7'),
+  community_plus_user_subjects(7, array(), false));
+
+check('valid role', true, community_plus_valid_role(MANAGE));
+check('role 0 is no valid entry', false, community_plus_valid_role(0));
+check('role 5 is invalid', false, community_plus_valid_role(5));
+check('string role is invalid', false, community_plus_valid_role('3'));
+
+// --- effective role with inheritance (KONZEPT.md 5.1) -------------------------
+// tree: 10 Jahresausstellung > 13 Runde 2 > 20 Auswahl; 60 Mitglieder > 65 Tom > 66 trash
+$acl = array(
+  10 => array('g:1' => MANAGE, 'u:2' => OWNER),
+  13 => array('u:7' => OWNER, 'g:5' => EDIT),
+  65 => array('u:7' => OWNER),
+  );
+$tom = array('u:7', 'g:1', 'all');
+$lea = array('u:8', 'g:5', 'all');
+
+check('own entry on the album',
+  array('role' => OWNER, 'source' => 13),
+  community_plus_effective_role(array(10, 13), $acl, $tom));
+check('inherited from the parent',
+  array('role' => MANAGE, 'source' => 10),
+  community_plus_effective_role(array(10), $acl, $tom));
+check('inherited down to a sub-album',
+  array('role' => OWNER, 'source' => 13),
+  community_plus_effective_role(array(10, 13, 20), $acl, $tom));
+check('highest role over user and groups',
+  array('role' => EDIT, 'source' => 13),
+  community_plus_effective_role(array(10, 13), $acl, $lea));
+check('no entry, no role',
+  array('role' => NONE, 'source' => null),
+  community_plus_effective_role(array(10, 13), $acl, array('u:9', 'all')));
+check('trash inherits nothing',
+  array('role' => NONE, 'source' => null),
+  community_plus_effective_role(array(60, 65, 66), $acl, $tom, true));
+check('"all members" entry counts for members',
+  array('role' => CONTRIBUTE, 'source' => 1),
+  community_plus_effective_role(array(1, 2), array(1 => array('all' => CONTRIBUTE)), array('u:9', 'all')));
+check('"all members" entry not for non-members',
+  array('role' => NONE, 'source' => null),
+  community_plus_effective_role(array(1, 2), array(1 => array('all' => CONTRIBUTE)), array('u:9')));
+check('on a tie the nearest album is the source',
+  array('role' => OWNER, 'source' => 13),
+  community_plus_effective_role(array(10, 13), array(10 => array('u:7' => OWNER), 13 => array('u:7' => OWNER)), array('u:7')));
+
+// --- entries for the rights dialog (KONZEPT.md 12.8) --------------------------
+
+check('inherited entries come from the parents only',
+  array('g:1' => array('role' => MANAGE, 'source' => 10), 'u:2' => array('role' => OWNER, 'source' => 10)),
+  community_plus_inherited_entries(array(10, 13), $acl));
+check('inherited entries over several parents: highest, nearest on a tie',
+  array(
+    'g:1' => array('role' => MANAGE, 'source' => 10),
+    'u:2' => array('role' => OWNER, 'source' => 10),
+    'u:7' => array('role' => OWNER, 'source' => 13),
+    'g:5' => array('role' => EDIT, 'source' => 13),
+    ),
+  community_plus_inherited_entries(array(10, 13, 20), $acl));
+check('top album inherits nothing', array(), community_plus_inherited_entries(array(10), $acl));
+
+check('new entry starts with contribute', CONTRIBUTE, community_plus_default_new_role(NONE));
+check('new entry starts above the inherited role', OWNER, community_plus_default_new_role(MANAGE));
+check('inherited owner: no entry possible', null, community_plus_default_new_role(OWNER));
+
+check('all roles without inheritance',
+  array(CONTRIBUTE, EDIT, MANAGE, OWNER),
+  community_plus_selectable_roles(CONTRIBUTE, NONE));
+check('only roles above the inherited one',
+  array(OWNER),
+  community_plus_selectable_roles(OWNER, MANAGE));
+check('the current role stays selectable',
+  array(EDIT, MANAGE, OWNER),
+  community_plus_selectable_roles(EDIT, EDIT));
+
+// --- protection rule (KONZEPT.md 5.1) ----------------------------------------
+
+check('own only owner entry cannot be lowered',
+  true,
+  community_plus_change_protected(13, 'u:7', MANAGE, array(10, 13), $acl, $tom, false));
+check('own only owner entry cannot be removed',
+  true,
+  community_plus_change_protected(13, 'u:7', 0, array(10, 13), $acl, $tom, false));
+check('admins are exempt',
+  false,
+  community_plus_change_protected(13, 'u:7', 0, array(10, 13), $acl, $tom, true));
+check('raising is never protected',
+  false,
+  community_plus_change_protected(13, 'u:7', OWNER, array(10, 13), $acl, $tom, false));
+check('entries of others are not protected',
+  false,
+  community_plus_change_protected(13, 'g:5', 0, array(10, 13), $acl, $tom, false));
+$two_ways = array(13 => array('u:7' => OWNER, 'g:1' => OWNER));
+check('owner through two entries: one may go',
+  false,
+  community_plus_change_protected(13, 'u:7', 0, array(13), $two_ways, $tom, false));
+check('owner also through a parent: the entry here may go',
+  false,
+  community_plus_change_protected(13, 'u:7', 0, array(10, 13), array(10 => array('u:7' => OWNER), 13 => array('u:7' => OWNER)), array('u:7'), false));
+
+// --- visibility like the core (calculate_permissions) -------------------------
+
+$public = array('id' => 1, 'status' => 'public', 'visible' => true);
+$private = array('id' => 2, 'status' => 'private', 'visible' => true);
+$locked = array('id' => 3, 'status' => 'public', 'visible' => false);
+
+check('public chain is visible', true, community_plus_sees_album(array($public), array()));
+check('private album needs a grant', false, community_plus_sees_album(array($public, $private), array()));
+check('private album with grant', true, community_plus_sees_album(array($public, $private), array(2)));
+check('private parent hides the child', false,
+  community_plus_sees_album(array($private, array('id' => 4, 'status' => 'public', 'visible' => true)), array()));
+check('locked album is hidden from members', false, community_plus_sees_album(array($locked), array()));
+check('locked album is visible for admins', true, community_plus_sees_album(array($locked), array(), true));
+check('private album hidden from admins without grant', false, community_plus_sees_album(array($private), array(), true));
+
+// --- members (KONZEPT.md 5.3, 7.1) ----------------------------------------------
+
+$conf_all = community_plus_normalize_conf(array('home_albums' => true, 'home_for' => 'all'));
+$conf_groups = community_plus_normalize_conf(array('home_albums' => true, 'home_for' => 'groups', 'home_groups' => array(3)));
+$conf_off = community_plus_normalize_conf(array('home_albums' => false, 'home_for' => 'groups', 'home_groups' => array(3)));
+
+check('registered user is a member', true, community_plus_is_member('normal', array(), $conf_all));
+check('guest is no member', false, community_plus_is_member('guest', array(), $conf_all));
+check('generic user is no member', false, community_plus_is_member('generic', array(), $conf_all));
+check('admin is a member', true, community_plus_is_member('admin', array(), $conf_all));
+check('member by group', true, community_plus_is_member('normal', array(5, 3), $conf_groups));
+check('not in the group', false, community_plus_is_member('normal', array(5), $conf_groups));
+check('without home albums every registered user is a member', true, community_plus_is_member('normal', array(), $conf_off));
+
+// --- configuration --------------------------------------------------------------
+
+check('defaults',
+  array('home_albums' => false, 'home_parent' => 0, 'home_for' => 'all', 'home_groups' => array(), 'trash_days' => 28, 'imported_on' => ''),
+  community_plus_normalize_conf(null));
+check('trash days are limited',
+  365,
+  community_plus_normalize_conf(array('trash_days' => '9999'))['trash_days']);
+check('trash days at least one',
+  1,
+  community_plus_normalize_conf(array('trash_days' => '-3'))['trash_days']);
+check('unknown "for" falls back to all',
+  'all',
+  community_plus_normalize_conf(array('home_for' => 'everybody'))['home_for']);
+check('group ids cleaned',
+  array(3, 5),
+  community_plus_normalize_conf(array('home_groups' => array('3', 0, 'x', 5, 3)))['home_groups']);
+
+// --- takeover from Community (KONZEPT.md 12.11) ---------------------------------
+
+function perm($over)
+{
+  return array_merge(array(
+    'id' => 1, 'type' => 'group', 'subject_id' => 3, 'category_id' => 40, 'cat_exists' => true,
+    'recursive' => true, 'create_subcategories' => true, 'moderated' => false, 'limited' => false,
+    'user_album' => false,
+    ), $over);
+}
+
+$plan = community_plus_import_plan(
+  array(
+    perm(array('id' => 1)),
+    perm(array('id' => 2, 'type' => 'any_registered_user', 'subject_id' => null, 'category_id' => 41)),
+    perm(array('id' => 3, 'type' => 'user', 'subject_id' => 8, 'category_id' => 42, 'recursive' => false)),
+    perm(array('id' => 4, 'type' => 'user', 'subject_id' => 9, 'category_id' => 43, 'moderated' => true, 'limited' => true)),
+    perm(array('id' => 5, 'type' => 'any_visitor', 'subject_id' => null, 'category_id' => 44)),
+    perm(array('id' => 6, 'category_id' => 412, 'cat_exists' => false)),
+    perm(array('id' => 7, 'category_id' => null)),
+    perm(array('id' => 8, 'type' => 'any_registered_user', 'subject_id' => null, 'category_id' => null, 'user_album' => true)),
+    perm(array('id' => 9, 'type' => 'user', 'subject_id' => 5, 'category_id' => 45, 'create_subcategories' => false)),
+    ),
+  array(array('user_id' => 7, 'cat_id' => 65), array('user_id' => 8, 'cat_id' => 66)),
+  array('user_albums' => true, 'user_albums_parent' => 60),
+  array(),
+  array(8)
+  );
+
+$by_ref = array();
+foreach ($plan['rows'] as $row)
+{
+  if ('home_rule' == $row['kind'])
+  {
+    $key = 'home';
+  }
+  elseif ('user_album' == $row['kind'])
+  {
+    $key = 'album:'.$row['ref']['user_id'];
+  }
+  else
+  {
+    $key = $row['kind'].':'.$row['ref']['id'];
+  }
+  $by_ref[$key] = array($row['status'], $row['notes']);
+}
+
+check('group permission becomes contribute', array('ok', array()), $by_ref['permission:1']);
+check('all registered users become "all members"', array('ok', array()), $by_ref['permission:2']);
+check('not recursive is extended', array('extended', array('not_recursive')), $by_ref['permission:3']);
+check('moderation and limits are simplified', array('simplified', array('moderation', 'limits')), $by_ref['permission:4']);
+check('guests are skipped', array('skipped', array('guests')), $by_ref['permission:5']);
+check('missing album is skipped', array('skipped', array('missing_album')), $by_ref['permission:6']);
+check('whole gallery is skipped', array('skipped', array('whole_gallery')), $by_ref['permission:7']);
+check('upload into the user album is covered by the home album', array('ok', array()), $by_ref['user_album_permission:8']);
+check('home album rule from all registered users', array('ok', array()), $by_ref['home']);
+check('no sub-albums is extended', array('extended', array('no_subalbums')), $by_ref['permission:9']);
+check('user album becomes home album', array('ok', array()), $by_ref['album:7']);
+
+check('entries to write',
+  array(
+    array(65, 'u:7', OWNER),
+    array(66, 'u:8', OWNER),
+    array(40, 'g:3', CONTRIBUTE),
+    array(41, 'all', CONTRIBUTE),
+    array(42, 'u:8', CONTRIBUTE),
+    array(43, 'u:9', CONTRIBUTE),
+    array(45, 'u:5', CONTRIBUTE),
+    ),
+  $plan['acl']);
+check('home albums to write, not for users who have one',
+  array(array(7, 65)),
+  $plan['home']);
+check('home album setting from Community',
+  array('home_albums' => true, 'home_parent' => 60, 'home_for' => 'all', 'home_groups' => array()),
+  $plan['settings']);
+
+$again = community_plus_import_plan(
+  array(perm(array('id' => 1))),
+  array(array('user_id' => 7, 'cat_id' => 65)),
+  array('user_albums' => false, 'user_albums_parent' => 0),
+  array(40 => array('g:3' => MANAGE), 65 => array('u:7' => OWNER)),
+  array(7)
+  );
+check('repeating changes nothing', array(), $again['acl']);
+check('repeating writes no home album', array(), $again['home']);
+check('repeated rows are marked done', array('done', 'done'), array_map(function ($row) { return $row['status']; }, $again['rows']));
+check('no setting without Community user albums', null, $again['settings']);
+
+// Community gives a user album to everybody with any permission except guests
+$groups_rule = community_plus_import_plan(
+  array(
+    perm(array('id' => 1, 'type' => 'group', 'subject_id' => 3, 'category_id' => 40)),
+    perm(array('id' => 2, 'type' => 'user', 'subject_id' => 4, 'category_id' => null, 'user_album' => true)),
+    perm(array('id' => 3, 'type' => 'any_visitor', 'subject_id' => null, 'category_id' => 41)),
+    ),
+  array(),
+  array('user_albums' => true, 'user_albums_parent' => 0),
+  array(),
+  array()
+  );
+check('user albums for groups become the group setting',
+  array('home_albums' => true, 'home_parent' => 0, 'home_for' => 'groups', 'home_groups' => array(3)),
+  $groups_rule['settings']);
+check('single users with user albums are noted',
+  array('simplified', array('single_user_home')),
+  array($groups_rule['rows'][0]['status'], $groups_rule['rows'][0]['notes']));
+
+$users_only = community_plus_import_plan(
+  array(perm(array('id' => 1, 'type' => 'user', 'subject_id' => 4, 'category_id' => 40))),
+  array(),
+  array('user_albums' => true, 'user_albums_parent' => 0),
+  array(),
+  array()
+  );
+check('user albums for single users only: no setting', null, $users_only['settings']);
+check('user albums for single users only: rule skipped',
+  array('skipped', array('single_user_home')),
+  array($users_only['rows'][0]['status'], $users_only['rows'][0]['notes']));
+
+// ---------------------------------------------------------------------------------
+
+echo $checks . ' checks, ' . $failures . ' failures' . "\n";
+exit($failures ? 1 : 0);

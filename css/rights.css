@@ -1,0 +1,123 @@
+/* Community Plus: rights dialog. Colours follow the theme: light by default,
+   dark when the page background is dark (set by js/rights.js). */
+
+#communityPlusRightsButton .community-plus-icon { vertical-align: middle; }
+
+.community-plus-dlg-bg {
+  --cp-bg: #ffffff;
+  --cp-bg-2: #f3f4f6;
+  --cp-field: #ffffff;
+  --cp-line: #d6d9dd;
+  --cp-fg: #1f2328;
+  --cp-muted: #656d76;
+  --cp-accent: #2f6fdb;
+  --cp-accent-fg: #ffffff;
+  --cp-warn: #b07400;
+  --cp-danger: #c4342d;
+  --cp-ok: #1a7f37;
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(0, 0, 0, .55);
+  display: grid; place-items: center; padding: 16px;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--cp-fg);
+}
+.community-plus-dlg-bg.community-plus-dark {
+  --cp-bg: #1b1d20;
+  --cp-bg-2: #24272b;
+  --cp-field: #121315;
+  --cp-line: #33373c;
+  --cp-fg: #e6e7e9;
+  --cp-muted: #9aa0a6;
+  --cp-accent: #5b9cff;
+  --cp-accent-fg: #0b1a2e;
+  --cp-warn: #f2b84b;
+  --cp-danger: #ff7b7b;
+  --cp-ok: #6fcf97;
+}
+.community-plus-dlg-bg[hidden] { display: none; }
+html.community-plus-noscroll { overflow: hidden; }
+
+.community-plus-dlg {
+  background: var(--cp-bg); border: 1px solid var(--cp-line); border-radius: 12px;
+  width: 100%; max-width: 580px; max-height: calc(100vh - 32px);
+  display: flex; flex-direction: column; box-shadow: 0 16px 48px rgba(0, 0, 0, .35);
+  text-align: left;
+}
+.community-plus-dlg button, .community-plus-dlg input, .community-plus-menu button { font: inherit; color: inherit; }
+.community-plus-dlg button:focus-visible, .community-plus-dlg input:focus-visible, .community-plus-menu button:focus-visible,
+.community-plus-warn:focus-visible { outline: 2px solid var(--cp-accent); outline-offset: 2px; }
+
+.community-plus-dh { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 10px 6px 20px; }
+.community-plus-dh h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--cp-fg); }
+.community-plus-ib { width: 38px; height: 38px; display: inline-grid; place-items: center; border: none; background: transparent; border-radius: 50%; cursor: pointer; padding: 0; }
+.community-plus-ib:hover { background: var(--cp-bg-2); }
+
+.community-plus-db { padding: 8px 20px 12px; overflow-y: auto; }
+.community-plus-add { position: relative; margin-bottom: 12px; }
+/* fixed to the field, not to the whole block with the suggestions */
+.community-plus-add > svg { position: absolute; left: 11px; top: 11px; color: var(--cp-muted); }
+.community-plus-add input {
+  width: 100%; box-sizing: border-box; background: var(--cp-field); border: 1px solid var(--cp-line);
+  border-radius: 8px; padding: 9px 12px 9px 36px; color: var(--cp-fg);
+}
+.community-plus-add input:focus { border-color: var(--cp-accent); outline: none; }
+/* in the flow, not floating: the body of the dialog scrolls and would clip it */
+.community-plus-sugg {
+  margin-top: 4px;
+  background: var(--cp-bg-2); border: 1px solid var(--cp-line); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .3); padding: 4px; display: grid; max-height: 260px; overflow-y: auto;
+}
+.community-plus-sugg[hidden] { display: none; }
+.community-plus-sugg button { display: flex; align-items: center; gap: 10px; text-align: left; background: none; border: none; border-radius: 6px; padding: 7px 10px; cursor: pointer; }
+.community-plus-sugg button svg { color: var(--cp-muted); flex: none; }
+.community-plus-sugg button:hover:not(:disabled), .community-plus-sugg button.hl { background: var(--cp-line); }
+.community-plus-sugg button:disabled { color: var(--cp-muted); cursor: default; }
+.community-plus-sugg small { color: var(--cp-muted); margin-left: auto; font-size: 12px; white-space: nowrap; }
+.community-plus-none { padding: 8px 10px; color: var(--cp-muted); }
+
+.community-plus-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0; border-bottom: 1px solid var(--cp-line); }
+.community-plus-row:last-child { border-bottom: none; }
+.community-plus-row.community-plus-new { animation: community-plus-flash 1.2s ease-out; }
+@keyframes community-plus-flash { from { background: rgba(91, 156, 255, .22); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .community-plus-row.community-plus-new { animation: none; } }
+.community-plus-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.community-plus-who > svg { color: var(--cp-muted); flex: none; }
+.community-plus-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-plus-sub { color: var(--cp-muted); font-size: 12px; white-space: nowrap; }
+.community-plus-empty { color: var(--cp-muted); margin: 8px 0; }
+
+.community-plus-warn { position: relative; color: var(--cp-warn); display: inline-grid; place-items: center; width: 22px; height: 22px; cursor: help; }
+.community-plus-warn:hover::after, .community-plus-warn:focus-visible::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: 260px; white-space: normal; background: #000; color: #fff;
+  font-size: 12px; padding: 6px 8px; border-radius: 4px; pointer-events: none; z-index: 10;
+}
+
+.community-plus-role { display: inline-flex; align-items: center; gap: 4px; background: none; border: 1px solid transparent; border-radius: 6px; padding: 5px 8px; cursor: pointer; white-space: nowrap; }
+.community-plus-role:hover { border-color: var(--cp-line); background: var(--cp-bg-2); }
+.community-plus-role svg { color: var(--cp-muted); }
+.community-plus-roletext { color: var(--cp-muted); padding: 5px 8px; white-space: nowrap; }
+
+.community-plus-inherited h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--cp-muted); margin: 14px 0 2px; font-weight: 600; }
+.community-plus-inherited .community-plus-name { color: var(--cp-muted); }
+
+.community-plus-df { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px 16px; border-top: 1px solid var(--cp-line); }
+.community-plus-saved { color: var(--cp-ok); font-size: 13px; opacity: 0; transition: opacity .2s; }
+.community-plus-saved.on { opacity: 1; }
+.community-plus-btn { background: var(--cp-accent); border: 1px solid var(--cp-accent); color: var(--cp-accent-fg) !important; border-radius: 6px; padding: 7px 16px; cursor: pointer; font-weight: 600; }
+
+.community-plus-menu {
+  position: fixed; z-index: 2010; width: 300px; background: var(--cp-bg-2); color: var(--cp-fg);
+  border: 1px solid var(--cp-line); border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, .35);
+  padding: 4px; display: grid;
+}
+.community-plus-menu[hidden] { display: none; }
+.community-plus-menu button { display: grid; grid-template-columns: 18px 1fr; gap: 2px 8px; text-align: left; background: none; border: none; border-radius: 6px; padding: 7px 10px 7px 8px; cursor: pointer; }
+.community-plus-menu button:hover:not(:disabled), .community-plus-menu button:focus-visible { background: var(--cp-line); outline: none; }
+.community-plus-menu button:disabled { opacity: .45; cursor: default; }
+.community-plus-ck { grid-row: span 2; color: var(--cp-accent); }
+.community-plus-t { font-weight: 500; }
+.community-plus-d { color: var(--cp-muted); font-size: 12px; grid-column: 2; }
+.community-plus-menu hr { border: none; border-top: 1px solid var(--cp-line); margin: 4px 6px; }
+.community-plus-rm .community-plus-t { color: var(--cp-danger); }
+.community-plus-why { color: var(--cp-muted); font-size: 12px; padding: 4px 10px 6px 34px; }

@@ -1,0 +1,516 @@
+<?php
+defined('PHPWG_ROOT_PATH') or die('Hacking attempt!');
+
+/*
+ * Pure business rules of Community Plus: no database, no globals, no Piwigo
+ * functions. Everything here is covered by tests/run.php.
+ *
+ * Terms (KONZEPT.md, section 5):
+ * - roles at albums, ascending, each contains the one before:
+ *   contribute < edit < manage < owner
+ * - subjects: a user ("u:<id>"), a group ("g:<id>"), or "all" (all members)
+ * - acl: array(cat_id => array(subject_key => role)), only explicit entries
+ * - chain: the album ids from the top album down to the album itself
+ */
+
+define('COMMUNITY_PLUS_ROLE_NONE', 0);
+define('COMMUNITY_PLUS_ROLE_CONTRIBUTE', 1);
+define('COMMUNITY_PLUS_ROLE_EDIT', 2);
+define('COMMUNITY_PLUS_ROLE_MANAGE', 3);
+define('COMMUNITY_PLUS_ROLE_OWNER', 4);
+
+define('COMMUNITY_PLUS_SUBJECT_ALL', 'all');
+
+/**
+ * Role needed for each task (KONZEPT.md 5.2). The code always checks tasks,
+ * never roles.
+ *
+ * @return int[] task => role
+ */
+function community_plus_tasks()
+{
+  return array(
+    'upload' => COMMUNITY_PLUS_ROLE_CONTRIBUTE,
+    'create_subalbum' => COMMUNITY_PLUS_ROLE_CONTRIBUTE,
+    'add_own' => COMMUNITY_PLUS_ROLE_CONTRIBUTE,
+    'edit_own' => COMMUNITY_PLUS_ROLE_CONTRIBUTE,
+    'delete_own' => COMMUNITY_PLUS_ROLE_CONTRIBUTE,
+    'edit_others' => COMMUNITY_PLUS_ROLE_EDIT,
+    'add_others' => COMMUNITY_PLUS_ROLE_MANAGE,
+    'delete_others' => COMMUNITY_PLUS_ROLE_MANAGE,
+    'edit_album' => COMMUNITY_PLUS_ROLE_MANAGE,
+    'move_album' => COMMUNITY_PLUS_ROLE_OWNER,
+    'delete_album' => COMMUNITY_PLUS_ROLE_OWNER,
+    'manage_rights' => COMMUNITY_PLUS_ROLE_OWNER,
+    );
+}
+
+/**
+ * @param string $task
+ * @param int $role effective role of the user at the album
+ * @return bool false for unknown tasks
+ */
+function community_plus_can($task, $role)
+{
+  $tasks = community_plus_tasks();
+  if (!isset($tasks[$task]))
+  {
+    return false;
+  }
+  return (int)$role >= $tasks[$task];
+}
+
+/**
+ * @param int $role
+ * @return bool
+ */
+function community_plus_valid_role($role)
+{
+  return is_int($role) and $role >= COMMUNITY_PLUS_ROLE_CONTRIBUTE and $role <= COMMUNITY_PLUS_ROLE_OWNER;
+}
+
+/**
+ * Key of a subject, as used in the acl arrays.
+ *
+ * @param string $type 'user', 'group' or 'all'
+ * @param int $id ignored for 'all'
+ * @return string|null null for an unknown type
+ */
+function community_plus_subject_key($type, $id=0)
+{
+  switch ($type)
+  {
+    case 'user': return 'u:'.(int)$id;
+    case 'group': return 'g:'.(int)$id;
+    case 'all': return COMMUNITY_PLUS_SUBJECT_ALL;
+  }
+  return null;
+}
+
+/**
+ * Splits a subject key into type and id.
+ *
+ * @param string $key
+ * @return array|null array('type' => ..., 'id' => ...)
+ */
+function community_plus_parse_subject($key)
+{
+  if (COMMUNITY_PLUS_SUBJECT_ALL === $key)
+  {
+    return array('type' => 'all', 'id' => 0);
+  }
+  if (is_string($key) and preg_match('/^([ug]):([1-9][0-9]*)$/', $key, $m))
+  {
+    return array('type' => 'u' == $m[1] ? 'user' : 'group', 'id' => (int)$m[2]);
+  }
+  return null;
+}
+
+/**
+ * The subjects a user acts as: himself, his groups, and "all members" if he
+ * is a member.
+ *
+ * @param int $user_id
+ * @param int[] $group_ids
+ * @param bool $is_member
+ * @return string[]
+ */
+function community_plus_user_subjects($user_id, $group_ids, $is_member)
+{
+  $subjects = array(community_plus_subject_key('user', $user_id));
+  foreach ($group_ids as $group_id)
+  {
+    $subjects[] = community_plus_subject_key('group', $group_id);
+  }
+  if ($is_member)
+  {
+    $subjects[] = COMMUNITY_PLUS_SUBJECT_ALL;
+  }
+  return $subjects;
+}
+
+/**
+ * Effective role of a user at an album: the highest role over the album and
+ * its parents, over all subjects of the user (KONZEPT.md 5.1). No denials,
+ * no interrupted inheritance. Trash albums inherit nothing and give no
+ * rights (7.2).
+ *
+ * @param int[] $chain album ids, top album first, the album itself last
+ * @param array $acl cat_id => (subject_key => role)
+ * @param string[] $subjects
+ * @param bool $is_trash
+ * @return array 'role' and 'source' (album of the deciding entry, nearest one on a tie, or null)
+ */
+function community_plus_effective_role($chain, $acl, $subjects, $is_trash=false)
+{
+  $best = array('role' => COMMUNITY_PLUS_ROLE_NONE, 'source' => null);
+  if ($is_trash)
+  {
+    return $best;
+  }
+
+  foreach ($chain as $cat_id)
+  {
+    if (empty($acl[$cat_id]))
+    {
+      continue;
+    }
+    foreach ($subjects as $subject)
+    {
+      if (isset($acl[$cat_id][$subject]) and $acl[$cat_id][$subject] >= $best['role'])
+      {
+        $best = array('role' => (int)$acl[$cat_id][$subject], 'source' => (int)$cat_id);
+      }
+    }
+  }
+  return $best;
+}
+
+/**
+ * Entries inherited by an album from its parents, for the rights dialog:
+ * per subject the highest role, with the album it comes from (the nearest
+ * one on a tie).
+ *
+ * @param int[] $chain album ids, top album first, the album itself last
+ * @param array $acl cat_id => (subject_key => role)
+ * @return array subject_key => array('role' => int, 'source' => cat_id)
+ */
+function community_plus_inherited_entries($chain, $acl)
+{
+  $inherited = array();
+  $parents = array_slice($chain, 0, -1);
+  foreach ($parents as $cat_id)
+  {
+    if (empty($acl[$cat_id]))
+    {
+      continue;
+    }
+    foreach ($acl[$cat_id] as $subject => $role)
+    {
+      if (!isset($inherited[$subject]) or $role >= $inherited[$subject]['role'])
+      {
+        $inherited[$subject] = array('role' => (int)$role, 'source' => (int)$cat_id);
+      }
+    }
+  }
+  return $inherited;
+}
+
+/**
+ * Role a new entry starts with: "contribute", or the next role above the
+ * inherited one. Null if the subject already inherits "owner" and an entry
+ * here would change nothing.
+ *
+ * @param int $inherited
+ * @return int|null
+ */
+function community_plus_default_new_role($inherited)
+{
+  if ($inherited >= COMMUNITY_PLUS_ROLE_OWNER)
+  {
+    return null;
+  }
+  return max(COMMUNITY_PLUS_ROLE_CONTRIBUTE, $inherited + 1);
+}
+
+/**
+ * Roles that can be chosen for an entry: those above the inherited role,
+ * and the current one. Lower roles would have no effect (no denials).
+ *
+ * @param int $current
+ * @param int $inherited
+ * @return int[]
+ */
+function community_plus_selectable_roles($current, $inherited)
+{
+  $roles = array();
+  for ($role = COMMUNITY_PLUS_ROLE_CONTRIBUTE; $role <= COMMUNITY_PLUS_ROLE_OWNER; $role++)
+  {
+    if ($role > $inherited or $role == $current)
+    {
+      $roles[] = $role;
+    }
+  }
+  return $roles;
+}
+
+/**
+ * Protection rule (KONZEPT.md 5.1): nobody can lower or remove the last
+ * owner entry through which he himself is owner. Admins are exempt.
+ *
+ * @param int $entry_cat album of the entry to change
+ * @param string $entry_subject subject of the entry to change
+ * @param int $new_role 0 for removal
+ * @param int[] $chain chain of the album the dialog is about
+ * @param array $acl
+ * @param string[] $user_subjects subjects of the acting user
+ * @param bool $is_admin
+ * @return bool true if the change is refused
+ */
+function community_plus_change_protected($entry_cat, $entry_subject, $new_role, $chain, $acl, $user_subjects, $is_admin)
+{
+  if ($is_admin or $new_role >= COMMUNITY_PLUS_ROLE_OWNER)
+  {
+    return false;
+  }
+
+  $owner_paths = array();
+  foreach ($chain as $cat_id)
+  {
+    foreach ($user_subjects as $subject)
+    {
+      if (isset($acl[$cat_id][$subject]) and $acl[$cat_id][$subject] >= COMMUNITY_PLUS_ROLE_OWNER)
+      {
+        $owner_paths[] = $cat_id.'|'.$subject;
+      }
+    }
+  }
+
+  return array($entry_cat.'|'.$entry_subject) == $owner_paths;
+}
+
+/**
+ * Whether a user or a group sees an album, by the rules of the core
+ * (calculate_permissions): every album of the chain must be visible, and
+ * every private one must be granted to the subject.
+ *
+ * @param array $chain_infos one per album, top first: 'id', 'status' ('public'|'private'), 'visible' (bool)
+ * @param int[] $granted ids of the private albums granted to the subject (user and his groups)
+ * @param bool $is_admin admins see locked albums, but private ones only with a grant
+ * @return bool
+ */
+function community_plus_sees_album($chain_infos, $granted, $is_admin=false)
+{
+  $granted = array_flip(array_map('intval', $granted));
+  foreach ($chain_infos as $info)
+  {
+    if (!$info['visible'] and !$is_admin)
+    {
+      return false;
+    }
+    if ('private' == $info['status'] and !isset($granted[(int)$info['id']]))
+    {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Members are the users who get a home album by the settings (KONZEPT.md
+ * 5.3, 7.1), whether it exists yet or not. Without home albums, all
+ * registered users are members.
+ *
+ * @param string $status user status
+ * @param int[] $group_ids groups of the user
+ * @param array $conf normalized plugin configuration
+ * @return bool
+ */
+function community_plus_is_member($status, $group_ids, $conf)
+{
+  if (!in_array($status, array('normal', 'admin', 'webmaster')))
+  {
+    return false;
+  }
+  if ($conf['home_albums'] and 'groups' == $conf['home_for'])
+  {
+    return count(array_intersect(array_map('intval', $group_ids), $conf['home_groups'])) > 0;
+  }
+  return true;
+}
+
+/**
+ * Configuration with all keys, valid values and defaults.
+ *
+ * @param mixed $stored
+ * @return array
+ */
+function community_plus_normalize_conf($stored)
+{
+  $stored = is_array($stored) ? $stored : array();
+
+  $conf = array(
+    'home_albums' => !empty($stored['home_albums']),
+    'home_parent' => isset($stored['home_parent']) ? max(0, (int)$stored['home_parent']) : 0,
+    'home_for' => (isset($stored['home_for']) and 'groups' === $stored['home_for']) ? 'groups' : 'all',
+    'home_groups' => array(),
+    'trash_days' => 28,
+    'imported_on' => (isset($stored['imported_on']) and is_string($stored['imported_on'])) ? $stored['imported_on'] : '',
+    );
+
+  if (isset($stored['home_groups']) and is_array($stored['home_groups']))
+  {
+    $groups = array_filter(array_map('intval', $stored['home_groups']), function ($id) { return $id > 0; });
+    $conf['home_groups'] = array_values(array_unique($groups));
+  }
+  if (isset($stored['trash_days']) and is_numeric($stored['trash_days']))
+  {
+    $conf['trash_days'] = min(365, max(1, (int)$stored['trash_days']));
+  }
+
+  return $conf;
+}
+
+/**
+ * Plan of the takeover from Community (KONZEPT.md 12.11). Pure: the caller
+ * reads the Community data and the existing entries, and writes the result.
+ *
+ * Permission rows: 'id', 'type' (any_visitor|any_registered_user|user|group),
+ * 'subject_id', 'category_id' (null for the whole gallery), 'cat_exists',
+ * 'recursive', 'create_subcategories', 'moderated', 'limited' (bool:
+ * nb_photos or storage set), 'user_album' (bool).
+ *
+ * User albums: 'user_id', 'cat_id'.
+ *
+ * @param array $permissions
+ * @param array $user_albums
+ * @param array $community_conf 'user_albums' (bool), 'user_albums_parent' (int)
+ * @param array $acl existing entries, cat_id => (subject_key => role)
+ * @param int[] $home_users users who already have a home album
+ * @return array 'rows' (per Community entry: 'kind', 'ref', 'status', 'notes'),
+ *   'acl' (list of array(cat_id, subject_key, role) to write),
+ *   'home' (list of array(user_id, cat_id) to write),
+ *   'settings' (array for the home album settings, or null)
+ */
+function community_plus_import_plan($permissions, $user_albums, $community_conf, $acl, $home_users)
+{
+  $plan = array('rows' => array(), 'acl' => array(), 'home' => array(), 'settings' => null);
+  $home_users = array_flip(array_map('intval', $home_users));
+
+  // user albums become home albums, with an owner entry
+  foreach ($user_albums as $album)
+  {
+    $user_key = community_plus_subject_key('user', $album['user_id']);
+    // "&&", not "and": the assignment would bind first
+    $done = isset($home_users[(int)$album['user_id']])
+      && isset($acl[$album['cat_id']][$user_key])
+      && $acl[$album['cat_id']][$user_key] >= COMMUNITY_PLUS_ROLE_OWNER;
+
+    $plan['rows'][] = array(
+      'kind' => 'user_album',
+      'ref' => $album,
+      'status' => $done ? 'done' : 'ok',
+      'notes' => array(),
+      );
+    if (!$done)
+    {
+      if (!isset($home_users[(int)$album['user_id']]))
+      {
+        $plan['home'][] = array((int)$album['user_id'], (int)$album['cat_id']);
+      }
+      $plan['acl'][] = array((int)$album['cat_id'], $user_key, COMMUNITY_PLUS_ROLE_OWNER);
+    }
+  }
+
+  // Who gets user albums becomes the home album setting. Community gives a
+  // user album to everybody with any permission except guests, if user
+  // albums are switched on (Community include/functions_community.inc.php:161).
+  if (!empty($community_conf['user_albums']))
+  {
+    $all = false;
+    $home_groups = array();
+    $single_users = false;
+    foreach ($permissions as $perm)
+    {
+      if ('any_registered_user' == $perm['type']) { $all = true; }
+      elseif ('group' == $perm['type']) { $home_groups[] = (int)$perm['subject_id']; }
+      elseif ('user' == $perm['type']) { $single_users = true; }
+    }
+    $home_groups = array_values(array_unique($home_groups));
+
+    $row = array('kind' => 'home_rule', 'ref' => array('all' => $all, 'groups' => $home_groups), 'status' => 'ok', 'notes' => array());
+    if ($all or !empty($home_groups))
+    {
+      $plan['settings'] = array(
+        'home_albums' => true,
+        'home_parent' => max(0, (int)$community_conf['user_albums_parent']),
+        'home_for' => $all ? 'all' : 'groups',
+        'home_groups' => $all ? array() : $home_groups,
+        );
+      if ($single_users and !$all)
+      {
+        $row['status'] = 'simplified';
+        $row['notes'][] = 'single_user_home';
+      }
+    }
+    else
+    {
+      $row['status'] = 'skipped';
+      $row['notes'][] = 'single_user_home';
+    }
+    $plan['rows'][] = $row;
+  }
+
+  // upload permissions become "contribute"
+  foreach ($permissions as $perm)
+  {
+    // upload into the own user album: the owner entry of the home album covers it
+    if ($perm['user_album'])
+    {
+      $plan['rows'][] = array('kind' => 'user_album_permission', 'ref' => $perm, 'status' => 'ok', 'notes' => array());
+      continue;
+    }
+    $row = array('kind' => 'permission', 'ref' => $perm, 'status' => 'ok', 'notes' => array());
+
+    if ('any_visitor' == $perm['type'])
+    {
+      $row['status'] = 'skipped';
+      $row['notes'][] = 'guests';
+    }
+    elseif (null === $perm['category_id'])
+    {
+      $row['status'] = 'skipped';
+      $row['notes'][] = 'whole_gallery';
+    }
+    elseif (!$perm['cat_exists'])
+    {
+      $row['status'] = 'skipped';
+      $row['notes'][] = 'missing_album';
+    }
+    else
+    {
+      $subject = 'any_registered_user' == $perm['type']
+        ? COMMUNITY_PLUS_SUBJECT_ALL
+        : community_plus_subject_key($perm['type'], $perm['subject_id']);
+      $cat_id = (int)$perm['category_id'];
+
+      if (!$perm['recursive'])
+      {
+        $row['status'] = 'extended';
+        $row['notes'][] = 'not_recursive';
+      }
+      if (!$perm['create_subcategories'])
+      {
+        $row['status'] = 'extended';
+        $row['notes'][] = 'no_subalbums';
+      }
+      if ($perm['moderated'] or $perm['limited'])
+      {
+        if ('ok' == $row['status'])
+        {
+          $row['status'] = 'simplified';
+        }
+        $row['notes'][] = $perm['moderated'] ? 'moderation' : 'limits';
+        if ($perm['moderated'] and $perm['limited'])
+        {
+          $row['notes'][] = 'limits';
+        }
+      }
+
+      $existing = isset($acl[$cat_id][$subject]) ? $acl[$cat_id][$subject] : 0;
+      if ($existing >= COMMUNITY_PLUS_ROLE_CONTRIBUTE)
+      {
+        $row['status'] = 'done';
+        $row['notes'] = array();
+      }
+      else
+      {
+        $plan['acl'][] = array($cat_id, $subject, COMMUNITY_PLUS_ROLE_CONTRIBUTE);
+        $acl[$cat_id][$subject] = COMMUNITY_PLUS_ROLE_CONTRIBUTE;
+      }
+    }
+    $plan['rows'][] = $row;
+  }
+
+  return $plan;
+}

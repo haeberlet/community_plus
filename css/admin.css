@@ -1,0 +1,24 @@
+/* Community Plus: settings page in the Piwigo admin */
+
+.community-plus-lead { margin: 0 0 12px; color: #6a737d; text-align: left; }
+.community-plus-hint { color: #6a737d; font-size: 0.95em; }
+.community-plus-hint-block { display: block; margin: 4px 0 0 0; }
+.community-plus-home-detail { padding-left: 24px; }
+.community-plus-home-detail.community-plus-off { opacity: .45; }
+.community-plus-radio { display: block; margin: 4px 0; }
+.community-plus-groups { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 0 22px; }
+.community-plus-groups[hidden] { display: none; }
+
+.community-plus-status { padding: 10px 12px; border-radius: 6px; margin: 8px 0; text-align: left; }
+.community-plus-ok { background: #e7f5ea; color: #1a7f37; }
+.community-plus-hintbox { background: #fff6dc; color: #7a5200; }
+.community-plus-hintbox a { color: inherit; font-weight: bold; }
+
+.community-plus-preview { border-collapse: collapse; width: 100%; max-width: 980px; margin: 8px 0; text-align: left; }
+.community-plus-preview th, .community-plus-preview td { padding: 8px 10px; border-bottom: 1px solid #d9dde1; vertical-align: top; }
+.community-plus-preview th { font-size: 12px; color: #6a737d; font-weight: 600; }
+.community-plus-preview small { display: block; color: #6a737d; }
+.community-plus-tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; white-space: nowrap; }
+.community-plus-tag-ok, .community-plus-tag-done { background: #e7f5ea; color: #1a7f37; }
+.community-plus-tag-extended, .community-plus-tag-simplified { background: #fff6dc; color: #9a6700; }
+.community-plus-tag-skipped { background: #fdecea; color: #b42318; }

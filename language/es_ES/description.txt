@@ -1,0 +1,1 @@
+Los miembros gestionan fotos y álbumes mediante roles en los álbumes, sin derechos de administrador. Un plugin independiente que sustituye a Community; no de los autores de Community.

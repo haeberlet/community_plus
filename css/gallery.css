@@ -164,3 +164,59 @@ html.community-plus-noscroll { overflow: hidden; }
 }
 .community-plus-empty-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .community-plus-empty-sub { font-size: 12px; opacity: .7; }
+
+/* Upload (KONZEPT.md 12.5): placeholders with progress above the photos */
+.community-plus-upload {
+  --cp-line: rgba(127, 127, 127, .35); --cp-accent: #2f6fdb; --cp-ok: #1a7f37; --cp-warn: #b07400;
+  margin: 8px 15px 18px; text-align: left; clear: both;
+}
+.community-plus-upload.community-plus-dark { --cp-accent: #5b9cff; --cp-ok: #6fcf97; --cp-warn: #f2b84b; }
+.community-plus-upload-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 10px; }
+.community-plus-upload-count { font-weight: 600; }
+.community-plus-upload-cancel { background: none; border: none; color: var(--cp-accent); cursor: pointer; padding: 0; font: inherit; }
+.community-plus-upload-cancel:disabled { opacity: .5; cursor: default; }
+.community-plus-upload-bar { flex-basis: 100%; height: 4px; border-radius: 2px; background: var(--cp-line); overflow: hidden; }
+.community-plus-upload-bar span { display: block; height: 100%; width: 0; background: var(--cp-accent); transition: width .3s; }
+.community-plus-upload-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.community-plus-upload-tile { position: relative; display: grid; gap: 4px; font-size: 12px; }
+.community-plus-upload-img {
+  display: block; aspect-ratio: 4 / 3; border-radius: 4px; background: var(--cp-line) center / cover no-repeat; opacity: .55;
+}
+.community-plus-upload-active .community-plus-upload-img, .community-plus-upload-ok .community-plus-upload-img { opacity: 1; }
+.community-plus-upload-progress { height: 3px; border-radius: 2px; background: var(--cp-line); overflow: hidden; }
+.community-plus-upload-progress span { display: block; height: 100%; width: 0; background: var(--cp-accent); }
+.community-plus-upload-ok .community-plus-upload-progress span { background: var(--cp-ok); }
+.community-plus-upload-skipped .community-plus-upload-progress span { width: 100% !important; background: var(--cp-warn); }
+.community-plus-upload-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .75; }
+.community-plus-upload-state { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; display: none; }
+.community-plus-upload-ok .community-plus-upload-state { display: block; background: var(--cp-ok); }
+.community-plus-upload-ok .community-plus-upload-state::after { content: "✓"; color: #fff; font-size: 13px; line-height: 22px; display: block; text-align: center; }
+.community-plus-upload-skipped .community-plus-upload-state { display: block; background: var(--cp-warn); }
+.community-plus-upload-skipped .community-plus-upload-state::after { content: "!"; color: #fff; font-weight: 700; font-size: 13px; line-height: 22px; display: block; text-align: center; }
+
+/* dropping files on the page */
+.community-plus-drop {
+  position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; pointer-events: none;
+  background: rgba(47, 111, 219, .12); border: 3px dashed #2f6fdb; font: 600 18px/1.4 system-ui, sans-serif; color: #1f2328;
+}
+.community-plus-drop.community-plus-dark { background: rgba(91, 156, 255, .14); border-color: #5b9cff; color: #e6e7e9; }
+.community-plus-drop > div { background: rgba(255, 255, 255, .92); padding: 14px 20px; border-radius: 10px; }
+.community-plus-drop.community-plus-dark > div { background: rgba(27, 29, 32, .92); }
+.community-plus-drop[hidden] { display: none; }
+
+/* message after an action */
+.community-plus-toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 2500;
+  display: flex; align-items: flex-start; gap: 14px; max-width: calc(100% - 32px); width: max-content;
+  background: #ffffff; color: #1f2328; border: 1px solid #d6d9dd; border-radius: 8px; padding: 10px 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .25); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: left;
+}
+.community-plus-toast.community-plus-dark { background: #24272b; color: #e6e7e9; border-color: #33373c; }
+.community-plus-toast ul { margin: 4px 0 0; padding-left: 18px; max-height: 40vh; overflow-y: auto; }
+.community-plus-toast button { background: none; border: none; cursor: pointer; padding: 0; font: inherit; font-weight: 600; color: #2f6fdb; white-space: nowrap; }
+.community-plus-toast.community-plus-dark button { color: #5b9cff; }
+
+/* new photos after the upload, briefly */
+.community-plus-new-photo { animation: community-plus-new 3s ease-out 1; }
+@keyframes community-plus-new { 0%, 60% { box-shadow: 0 0 0 3px #2f6fdb; } 100% { box-shadow: 0 0 0 3px transparent; } }
+@media (prefers-reduced-motion: reduce) { .community-plus-new-photo { animation: none; box-shadow: 0 0 0 3px #2f6fdb; } }

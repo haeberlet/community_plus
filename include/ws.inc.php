@@ -2,6 +2,7 @@
 defined('PHPWG_ROOT_PATH') or die('Hacking attempt!');
 
 include_once(COMMUNITY_PLUS_PATH . 'include/albums.inc.php');
+include_once(COMMUNITY_PLUS_PATH . 'include/upload.inc.php');
 
 /**
  * Event handler: registers the web service methods of the plugin.
@@ -44,6 +45,22 @@ function community_plus_ws_add_methods($arr)
       'pwg_token' => array(),
       ),
     'Creates a sub-album; the current user becomes its owner. Needs at least the role "contribute" at the parent album.',
+    null,
+    array('post_only' => true)
+    );
+
+  $service->addMethod(
+    'communityPlus.images.upload',
+    'community_plus_ws_images_upload',
+    array(
+      'cat_id' => array('type' => WS_TYPE_ID),
+      'name' => array('info' => 'original file name'),
+      'upload_id' => array('info' => 'identifier of the file, 16 to 40 characters a-z and 0-9'),
+      'chunk' => array('type' => WS_TYPE_INT | WS_TYPE_POSITIVE, 'default' => 0),
+      'chunks' => array('type' => WS_TYPE_INT | WS_TYPE_POSITIVE, 'default' => 1),
+      'pwg_token' => array(),
+      ),
+    'Uploads a photo into an album, in chunks (field "file"). Needs at least the role "contribute". A file already in the gallery is added to the album if allowed.',
     null,
     array('post_only' => true)
     );

@@ -44,6 +44,24 @@ $lang['The album could not be created.'] = 'Non è stato possibile creare l’al
 $lang['empty'] = 'vuoto';
 $lang['Empty albums'] = 'Album vuoti';
 
+// upload
+$lang['Drop the photos to upload them to "%s"'] = 'Rilascia le foto per caricarle in «%s»';
+$lang['Uploading %d of %d photos …'] = 'Caricamento di %d su %d foto…';
+$lang['The upload is not finished yet.'] = 'Il caricamento non è ancora terminato.';
+$lang['1 photo uploaded.'] = '1 foto caricata.';
+$lang['%d photos uploaded.'] = '%d foto caricate.';
+$lang['1 photo was already in the gallery and was added to this album.'] = '1 foto era già nella galleria ed è stata aggiunta a questo album.';
+$lang['%d photos were already in the gallery and were added to this album.'] = '%d foto erano già nella galleria e sono state aggiunte a questo album.';
+$lang['1 file skipped:'] = '1 file saltato:';
+$lang['%d files skipped:'] = '%d file saltati:';
+$lang['View (new photos)'] = 'Vedi';
+$lang['file format not supported'] = 'formato di file non supportato';
+$lang['not a readable picture'] = 'non è un’immagine leggibile';
+$lang['already in this album'] = 'già in questo album';
+$lang['already in the gallery, contribution by %s'] = 'già nella galleria, contributo di %s';
+$lang['cancelled'] = 'annullato';
+$lang['upload failed'] = 'caricamento non riuscito';
+
 // settings
 $lang['Settings for all albums. Owners of an album and admins give roles at single albums in the gallery, under "Rights".'] = 'Impostazioni per tutti gli album. I proprietari di un album e gli amministratori assegnano i ruoli dei singoli album nella galleria, in «Diritti».';
 $lang['Home albums'] = 'Album personali';

@@ -620,3 +620,72 @@ function community_plus_clean_album_name($name)
   }
   return substr($name, 0, 255);
 }
+
+/**
+ * Title from an XMP packet (dc:title, the "Title" of Lightroom), which the
+ * core does not read (KONZEPT.md 6). Element form with rdf:Alt, or the short
+ * attribute form.
+ *
+ * @param string $xmp the XMP packet or the beginning of a file
+ * @return string|null
+ */
+function community_plus_xmp_title($xmp)
+{
+  if (!is_string($xmp) or false === strpos($xmp, 'dc:title'))
+  {
+    return null;
+  }
+  $title = null;
+  if (preg_match('#<dc:title[^>]*>(.*?)</dc:title>#s', $xmp, $m))
+  {
+    $inner = $m[1];
+    if (preg_match('#<rdf:li[^>]*xml:lang=["\']x-default["\'][^>]*>(.*?)</rdf:li>#s', $inner, $li)
+      or preg_match('#<rdf:li[^>]*>(.*?)</rdf:li>#s', $inner, $li))
+    {
+      $title = $li[1];
+    }
+    else
+    {
+      $title = $inner;
+    }
+  }
+  elseif (preg_match('#\sdc:title=(["\'])(.*?)\1#s', $xmp, $m))
+  {
+    $title = $m[2];
+  }
+  if (null === $title)
+  {
+    return null;
+  }
+  $title = trim(html_entity_decode(strip_tags($title), ENT_QUOTES | ENT_XML1, 'UTF-8'));
+  return '' === $title ? null : $title;
+}
+
+/**
+ * What to do with an upload whose file is already in the gallery
+ * (KONZEPT.md 6, "Doppelte Dateien").
+ *
+ * @param bool $in_album the photo is already in the target album
+ * @param bool $is_own the uploader is its contributor ("Beitrag von")
+ * @param int $role role of the uploader at the target album
+ * @return string 'already_here', 'add' (add the existing photo to the album) or 'skip'
+ */
+function community_plus_duplicate_decision($in_album, $is_own, $role)
+{
+  if ($in_album)
+  {
+    return 'already_here';
+  }
+  return community_plus_can($is_own ? 'add_own' : 'add_others', $role) ? 'add' : 'skip';
+}
+
+/**
+ * Identifier of a chunked upload chosen by the browser.
+ *
+ * @param string $id
+ * @return bool
+ */
+function community_plus_valid_upload_id($id)
+{
+  return is_string($id) and 1 === preg_match('/^[a-z0-9]{16,40}$/', $id);
+}

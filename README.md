@@ -7,7 +7,7 @@ Community Plus is an **independent plugin** that replaces the plugin
 [Community](https://github.com/plegall/Piwigo-community). It is not made by the
 authors of Community.
 
-Work in progress. The current state (milestones 1 and 2) contains:
+Work in progress. The current state (milestones 1 to 3) contains:
 
 - **Roles at albums:** contribute, edit, manage, owner, each including the one
   before. Roles are given to members, groups or all members and apply to all
@@ -21,6 +21,9 @@ Work in progress. The current state (milestones 1 and 2) contains:
 - **New sub-album:** everybody with at least "contribute" creates sub-albums from
   the toolbar and becomes their owner.
 - **Empty albums** are visible for members with a role there.
+- **Upload into the album:** from the toolbar or by dropping files on the page,
+  in the order of the file names, with metadata from the file (including the
+  XMP title of Lightroom) and without uploading the same file twice.
 - **Settings page:** home albums (location, for whom) and the number of days
   deleted photos stay in the trash. The trash itself comes with a later
   milestone.

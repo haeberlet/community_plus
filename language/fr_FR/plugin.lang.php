@@ -44,6 +44,24 @@ $lang['The album could not be created.'] = 'L’album n’a pas pu être créé.
 $lang['empty'] = 'vide';
 $lang['Empty albums'] = 'Albums vides';
 
+// upload
+$lang['Drop the photos to upload them to "%s"'] = 'Déposez les photos pour les téléverser dans « %s »';
+$lang['Uploading %d of %d photos …'] = 'Téléversement de %d sur %d photos…';
+$lang['The upload is not finished yet.'] = 'Le téléversement n’est pas encore terminé.';
+$lang['1 photo uploaded.'] = '1 photo téléversée.';
+$lang['%d photos uploaded.'] = '%d photos téléversées.';
+$lang['1 photo was already in the gallery and was added to this album.'] = '1 photo était déjà dans la galerie et a été ajoutée à cet album.';
+$lang['%d photos were already in the gallery and were added to this album.'] = '%d photos étaient déjà dans la galerie et ont été ajoutées à cet album.';
+$lang['1 file skipped:'] = '1 fichier ignoré :';
+$lang['%d files skipped:'] = '%d fichiers ignorés :';
+$lang['View (new photos)'] = 'Voir';
+$lang['file format not supported'] = 'format de fichier non pris en charge';
+$lang['not a readable picture'] = 'pas une image lisible';
+$lang['already in this album'] = 'déjà dans cet album';
+$lang['already in the gallery, contribution by %s'] = 'déjà dans la galerie, contribution de %s';
+$lang['cancelled'] = 'annulé';
+$lang['upload failed'] = 'échec du téléversement';
+
 // settings
 $lang['Settings for all albums. Owners of an album and admins give roles at single albums in the gallery, under "Rights".'] = 'Réglages pour tous les albums. Les propriétaires d’un album et les administrateurs donnent les rôles d’un album dans la galerie, sous « Droits ».';
 $lang['Home albums'] = 'Albums personnels';

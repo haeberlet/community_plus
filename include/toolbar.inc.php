@@ -11,6 +11,7 @@ defined('PHPWG_ROOT_PATH') or die('Hacking attempt!');
 function community_plus_icon($name, $size=20)
 {
   $paths = array(
+    'upload' => '<path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.5A4 4 0 0 1 17 18"/><path d="M12 12v8M9 15l3-3 3 3"/>',
     'rights' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
     // an album is a full square (KONZEPT.md 12.2); new sub-album: square with a cut-out plus
     'newalbum' => '<defs><mask id="communityPlusMaskNew"><rect width="24" height="24" fill="#fff"/><path d="M12 8v8M8 12h8" stroke="#000" stroke-width="2.2"/></mask></defs><rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" stroke="none" mask="url(#communityPlusMaskNew)"/>',
@@ -61,6 +62,48 @@ function community_plus_index_buttons()
 
   $role = community_plus_current_role($cat_id);
   $assets = false;
+
+  if (community_plus_can('upload', $role))
+  {
+    global $conf;
+    $album_name = strip_tags(trigger_change('render_category_name', $page['category']['name'], 'community_plus_upload'));
+    $template->add_index_button(community_plus_toolbar_button('communityPlusUploadButton', 'upload', l10n('Upload')), BUTTONS_RANK_NEUTRAL);
+    $template->func_combine_script(array(
+      'id' => 'community_plus_upload',
+      'load' => 'footer',
+      'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/upload.js',
+      ));
+    $template->block_footer_script(null, 'window.communityPlusUpload = '.json_encode(array(
+      'ws' => get_root_url().'ws.php?format=json',
+      'catId' => $cat_id,
+      'token' => get_pwg_token(),
+      'chunkSize' => 4 * 1024 * 1024,
+      'exts' => array_values($conf['picture_ext']),
+      'text' => array(
+        'drop' => l10n('Drop the photos to upload them to "%s"', $album_name),
+        'progress' => l10n('Uploading %d of %d photos …'),
+        'cancel' => l10n('Cancel'),
+        'leave' => l10n('The upload is not finished yet.'),
+        'uploadedOne' => l10n('1 photo uploaded.'),
+        'uploadedMany' => l10n('%d photos uploaded.'),
+        'addedOne' => l10n('1 photo was already in the gallery and was added to this album.'),
+        'addedMany' => l10n('%d photos were already in the gallery and were added to this album.'),
+        'skippedOne' => l10n('1 file skipped:'),
+        'skippedMany' => l10n('%d files skipped:'),
+        'view' => l10n('View (new photos)'),
+        'close' => l10n('Close'),
+        'reasons' => array(
+          'format' => l10n('file format not supported'),
+          'invalid' => l10n('not a readable picture'),
+          'already_here' => l10n('already in this album'),
+          'exists' => l10n('already in the gallery, contribution by %s'),
+          'cancelled' => l10n('cancelled'),
+          'failed' => l10n('upload failed'),
+          ),
+        ),
+      )).';');
+    $assets = true;
+  }
 
   if (community_plus_can('create_subalbum', $role))
   {

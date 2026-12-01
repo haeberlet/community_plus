@@ -44,6 +44,24 @@ $lang['The album could not be created.'] = 'The album could not be created.';
 $lang['empty'] = 'empty';
 $lang['Empty albums'] = 'Empty albums';
 
+// upload
+$lang['Drop the photos to upload them to "%s"'] = 'Drop the photos to upload them to "%s"';
+$lang['Uploading %d of %d photos …'] = 'Uploading %d of %d photos …';
+$lang['The upload is not finished yet.'] = 'The upload is not finished yet.';
+$lang['1 photo uploaded.'] = '1 photo uploaded.';
+$lang['%d photos uploaded.'] = '%d photos uploaded.';
+$lang['1 photo was already in the gallery and was added to this album.'] = '1 photo was already in the gallery and was added to this album.';
+$lang['%d photos were already in the gallery and were added to this album.'] = '%d photos were already in the gallery and were added to this album.';
+$lang['1 file skipped:'] = '1 file skipped:';
+$lang['%d files skipped:'] = '%d files skipped:';
+$lang['View (new photos)'] = 'View';
+$lang['file format not supported'] = 'file format not supported';
+$lang['not a readable picture'] = 'not a readable picture';
+$lang['already in this album'] = 'already in this album';
+$lang['already in the gallery, contribution by %s'] = 'already in the gallery, contribution by %s';
+$lang['cancelled'] = 'cancelled';
+$lang['upload failed'] = 'upload failed';
+
 // settings
 $lang['Settings for all albums. Owners of an album and admins give roles at single albums in the gallery, under "Rights".'] = 'Settings for all albums. Owners of an album and admins give roles at single albums in the gallery, under "Rights".';
 $lang['Home albums'] = 'Home albums';

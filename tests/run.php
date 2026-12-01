@@ -384,6 +384,30 @@ check('tags are removed', 'Runde 3', community_plus_clean_album_name('<b>Runde</
 check('only blanks give nothing', '', community_plus_clean_album_name("  \n "));
 check('long names are cut', 255, strlen(community_plus_clean_album_name(str_repeat('a', 300))));
 
+// --- upload (KONZEPT.md 6) ---------------------------------------------------------
+
+$lr = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF><rdf:Description rdf:about="">'
+  .'<dc:title><rdf:Alt><rdf:li xml:lang="x-default">Morgennebel &amp; Bastei</rdf:li></rdf:Alt></dc:title>'
+  .'<dc:subject><rdf:Bag><rdf:li>Nebel</rdf:li></rdf:Bag></dc:subject></rdf:Description></rdf:RDF></x:xmpmeta>';
+check('XMP title from Lightroom', 'Morgennebel & Bastei', community_plus_xmp_title($lr));
+check('XMP title with several languages takes x-default',
+  'Fähre',
+  community_plus_xmp_title('<dc:title><rdf:Alt><rdf:li xml:lang="en">Ferry</rdf:li><rdf:li xml:lang="x-default">Fähre</rdf:li></rdf:Alt></dc:title>'));
+check('XMP title in attribute form', 'Elbe', community_plus_xmp_title('<rdf:Description dc:title="Elbe" dc:format="image/jpeg"/>'));
+check('no XMP title', null, community_plus_xmp_title('<x:xmpmeta><dc:creator>Tom</dc:creator></x:xmpmeta>'));
+check('empty XMP title', null, community_plus_xmp_title('<dc:title><rdf:Alt><rdf:li xml:lang="x-default">  </rdf:li></rdf:Alt></dc:title>'));
+check('not a string', null, community_plus_xmp_title(null));
+
+check('duplicate already in the album', 'already_here', community_plus_duplicate_decision(true, true, OWNER));
+check('own duplicate is added with contribute', 'add', community_plus_duplicate_decision(false, true, CONTRIBUTE));
+check('duplicate of others needs manage', 'skip', community_plus_duplicate_decision(false, false, EDIT));
+check('duplicate of others with manage is added', 'add', community_plus_duplicate_decision(false, false, MANAGE));
+check('no role, no adding', 'skip', community_plus_duplicate_decision(false, true, NONE));
+
+check('valid upload id', true, community_plus_valid_upload_id('a1b2c3d4e5f6a7b8'));
+check('upload id too short', false, community_plus_valid_upload_id('abc'));
+check('upload id with path', false, community_plus_valid_upload_id('../../etc/passwd0000'));
+
 // ---------------------------------------------------------------------------------
 
 echo $checks . ' checks, ' . $failures . ' failures' . "\n";

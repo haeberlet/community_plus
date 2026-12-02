@@ -356,7 +356,7 @@ check('existing home album wins over Community', 'none', community_plus_home_alb
 check('Community album, but home albums off', 'none', community_plus_home_album_action($home_off, true, false, false, true, true, true));
 
 // --- empty albums (KONZEPT.md 11) -----------------------------------------------
-// 1 Community > 44 Alice (empty) > 50 Runde (empty); 7 private album; 9 trash
+// 1 Community > 44 Alice (empty) > 50 Runde (empty); 7 private album; 9 storage album
 $up = array(44 => array(1, 44), 50 => array(1, 44, 50), 60 => array(7, 60), 9 => array(1, 44, 9), 70 => array(70));
 check('empty album with own role is shown',
   array(44, 50),
@@ -373,7 +373,7 @@ check('below a really forbidden parent stays hidden',
 check('without a role nothing is shown',
   array(),
   community_plus_visible_empty_albums(array(44, 50, 70), array(), $up, array(), array()));
-check('trash albums are never shown',
+check('the storage album is never shown',
   array(44),
   community_plus_visible_empty_albums(array(44, 9), array(), $up, array(1), array(9)));
 
@@ -407,6 +407,77 @@ check('no role, no adding', 'skip', community_plus_duplicate_decision(false, tru
 check('valid upload id', true, community_plus_valid_upload_id('a1b2c3d4e5f6a7b8'));
 check('upload id too short', false, community_plus_valid_upload_id('abc'));
 check('upload id with path', false, community_plus_valid_upload_id('../../etc/passwd0000'));
+
+// --- actions on photos (KONZEPT.md 5.2, 5.3, 5.4, 7.3, 7.4, 12.3) ----------------------
+
+check('own photo with contribute: remove, move, delete, hand over',
+  array('remove' => true, 'move' => true, 'delete' => true, 'transfer' => true),
+  community_plus_photo_actions(true, CONTRIBUTE, false, true));
+check('photo of others with contribute: nothing',
+  array('remove' => false, 'move' => false, 'delete' => false, 'transfer' => false),
+  community_plus_photo_actions(false, CONTRIBUTE, false, true));
+check('photo of others with manage: remove and move only, no delete',
+  array('remove' => true, 'move' => true, 'delete' => false, 'transfer' => false),
+  community_plus_photo_actions(false, MANAGE, false, true));
+check('admin deletes and hands over photos of others',
+  array('remove' => true, 'move' => true, 'delete' => true, 'transfer' => true),
+  community_plus_photo_actions(false, OWNER, true, true));
+check('search results: no remove and move, delete and handing over stay',
+  array('remove' => false, 'move' => false, 'delete' => true, 'transfer' => true),
+  community_plus_photo_actions(true, OWNER, false, false));
+check('own photo in "Meine Fotos" without a role: delete',
+  array('remove' => false, 'move' => false, 'delete' => true, 'transfer' => true),
+  community_plus_photo_actions(true, 0, false, false));
+
+check('own photo to album with contribute', true, community_plus_can_add_to(true, CONTRIBUTE));
+check('photo of others to album with edit: no', false, community_plus_can_add_to(false, EDIT));
+check('photo of others to album with manage', true, community_plus_can_add_to(false, MANAGE));
+
+// --- delete: reach (KONZEPT.md 7.4) ---------------------------------------------------
+// 13 Runde 2 (manage), 30 Kalender (contribute), 80 Vereinsheft (no role, not seen), 99 storage
+$roles = array(13 => MANAGE, 30 => CONTRIBUTE, 12 => 0);
+check('delete takes the photo out of albums with a role, copies elsewhere stay',
+  array('scope' => array(13, 30), 'stay' => array(12, 80)),
+  community_plus_delete_scope(array(13, 30, 80, 12), $roles, false, 99, 0));
+check('admins delete from all albums, also without access',
+  array('scope' => array(13, 80), 'stay' => array()),
+  community_plus_delete_scope(array(13, 80, 99), array(), true, 99, 0));
+check('the physical album of a synchronised photo stays',
+  array('scope' => array(30), 'stay' => array(13)),
+  community_plus_delete_scope(array(13, 30), $roles, false, 99, 13));
+check('a photo in no album: nothing to take out',
+  array('scope' => array(), 'stay' => array()),
+  community_plus_delete_scope(array(99), $roles, false, 99, 0));
+
+// --- Meine Fotos (KONZEPT.md 7.2) --------------------------------------------------------
+check('own photo in an album with contribute', true, community_plus_in_my_photos(true, array(30, 80), $roles, false));
+check('own photo only with organisers: handed-out print', false, community_plus_in_my_photos(true, array(80), $roles, false));
+check('own photo in an album without role there', false, community_plus_in_my_photos(true, array(12), $roles, false));
+check('own photo in no album', true, community_plus_in_my_photos(true, array(), $roles, false));
+check('own photo in no album but in a trash', false, community_plus_in_my_photos(true, array(), $roles, true));
+check('photo of others never', false, community_plus_in_my_photos(false, array(30), $roles, false));
+
+check('photo in no album hangs at the storage album', true, community_plus_needs_storage(array()));
+check('photo in an album does not', false, community_plus_needs_storage(array(13)));
+
+// --- restore (KONZEPT.md 7.5) --------------------------------------------------------
+check('restore: back where a role is left, deleted and foreign albums skipped',
+  array('back' => array(13, 30), 'gone' => array(3), 'norole' => array(12)),
+  community_plus_restore_targets(array(13, 3, 30, 12), array(12, 13, 30), $roles));
+
+$day = 86400;
+check('just deleted: full period', 28, community_plus_trash_days_left(1000000, 1000000 + 3600, 28));
+check('one day later', 27, community_plus_trash_days_left(1000000, 1000000 + $day + 10, 28));
+check('period over: due', 0, community_plus_trash_days_left(1000000, 1000000 + 40 * $day, 28));
+check('shorter period counts for old entries too', 0, community_plus_trash_days_left(1000000, 1000000 + 10 * $day, 7));
+
+check('photo in a visible album is seen', true, community_plus_sees_photo(array(5, 7), array(7), 0, 0));
+check('photo only in forbidden albums is not seen', false, community_plus_sees_photo(array(7), array(7, 9), 0, 0));
+check('privacy level above the user hides the photo', false, community_plus_sees_photo(array(5), array(), 4, 2));
+
+check('recent albums: new first', array(9, 3, 4), community_plus_push_recent(array(3, 4), 9));
+check('recent albums: no repetition', array(4, 3, 9), community_plus_push_recent(array(3, 4, 9), 4));
+check('recent albums: at most five', array(1, 2, 3, 4, 5), community_plus_push_recent(array(2, 3, 4, 5, 6, 7), 1));
 
 // ---------------------------------------------------------------------------------
 

@@ -160,23 +160,81 @@ SELECT status
 }
 
 /**
- * Trash albums of all users: they inherit nothing (7.2).
+ * Storage album (KONZEPT.md 7.8): photos without album and deleted photos
+ * hang at it, so that they show up nowhere in the gallery and the
+ * administration does not offer them as orphans. Private and granted to
+ * nobody, so the core hides it from admins as well.
  *
- * @return int[]
+ * @param bool $create create it if it does not exist
+ * @return int 0 if there is none
  */
-function community_plus_trash_albums()
+function community_plus_storage_album($create=false)
 {
-  static $ids = null;
-  if (null === $ids)
+  global $conf;
+  static $known = array();
+
+  $id = isset($conf['community_plus_storage']) ? (int)$conf['community_plus_storage'] : 0;
+  if ($id)
   {
-    $query = '
-SELECT trash_cat_id
-  FROM '.COMMUNITY_PLUS_USER_ALBUM_TABLE.'
-  WHERE trash_cat_id IS NOT NULL
-;';
-    $ids = array_map('intval', query2array($query, null, 'trash_cat_id'));
+    if (!isset($known[$id]))
+    {
+      $known[$id] = count(community_plus_albums(array($id))) > 0;
+    }
+    if ($known[$id])
+    {
+      return $id;
+    }
   }
-  return $ids;
+  if (!$create)
+  {
+    return 0;
+  }
+
+  include_once(PHPWG_ROOT_PATH.'admin/include/functions.php');
+  $created = create_virtual_category(
+    l10n('Community Plus: photos without album'),
+    null,
+    array(
+      'status' => 'private',
+      'visible' => true,
+      'commentable' => false,
+      'comment' => l10n('Community Plus keeps photos without album and deleted photos here. Do not delete this album and do not grant access to it.'),
+      )
+    );
+  if (isset($created['error']))
+  {
+    return 0;
+  }
+  $id = (int)$created['id'];
+  conf_update_param('community_plus_storage', $id, true);
+  $known[$id] = true;
+  community_plus_seal_storage($id);
+  return $id;
+}
+
+/**
+ * The storage album stays private and granted to nobody, whatever an admin
+ * set in the administration (KONZEPT.md 7.8, 7.9).
+ *
+ * @param int $id
+ */
+function community_plus_seal_storage($id)
+{
+  $albums = community_plus_albums(array($id));
+  $grants = query2array('
+SELECT cat_id FROM '.USER_ACCESS_TABLE.' WHERE cat_id = '.(int)$id.'
+UNION ALL
+SELECT cat_id FROM '.GROUP_ACCESS_TABLE.' WHERE cat_id = '.(int)$id.'
+;');
+  if (!empty($albums) and 'private' == $albums[(int)$id]['status'] and empty($grants))
+  {
+    return;
+  }
+  include_once(PHPWG_ROOT_PATH.'admin/include/functions.php');
+  single_update(CATEGORIES_TABLE, array('status' => 'private'), array('id' => (int)$id));
+  pwg_query('DELETE FROM '.USER_ACCESS_TABLE.' WHERE cat_id = '.(int)$id.';');
+  pwg_query('DELETE FROM '.GROUP_ACCESS_TABLE.' WHERE cat_id = '.(int)$id.';');
+  invalidate_user_cache();
 }
 
 /**
@@ -205,6 +263,12 @@ function community_plus_current_role($cat_id)
 {
   global $user;
 
+  // the storage album gives no rights, not even to admins (7.8)
+  $storage = community_plus_storage_album();
+  if ($storage and (int)$cat_id == $storage)
+  {
+    return COMMUNITY_PLUS_ROLE_NONE;
+  }
   if (is_admin())
   {
     return COMMUNITY_PLUS_ROLE_OWNER;
@@ -222,10 +286,83 @@ function community_plus_current_role($cat_id)
   $result = community_plus_effective_role(
     $chain,
     community_plus_acl($chain),
-    community_plus_subjects_of($user['id']),
-    in_array((int)$cat_id, community_plus_trash_albums())
+    community_plus_subjects_of($user['id'])
     );
   return $result['role'];
+}
+
+/**
+ * Effective roles of the current user at many albums at once.
+ *
+ * @param int[] $cat_ids
+ * @return array cat_id => role (0 for the storage album and missing albums)
+ */
+function community_plus_current_roles($cat_ids)
+{
+  global $user;
+
+  $roles = array();
+  $albums = community_plus_albums($cat_ids);
+  if (empty($albums))
+  {
+    return $roles;
+  }
+  $storage = community_plus_storage_album();
+  $is_admin = is_admin();
+  $nobody = (is_a_guest() || 'generic' == $user['status']);
+  if (!$is_admin and !$nobody)
+  {
+    $acl = community_plus_all_acl();
+    $subjects = community_plus_subjects_of($user['id']);
+  }
+  foreach ($albums as $id => $album)
+  {
+    if ($nobody or $id == $storage)
+    {
+      $roles[$id] = COMMUNITY_PLUS_ROLE_NONE;
+    }
+    elseif ($is_admin)
+    {
+      $roles[$id] = COMMUNITY_PLUS_ROLE_OWNER;
+    }
+    else
+    {
+      $chain = array_map('intval', explode(',', $album['uppercats']));
+      $result = community_plus_effective_role($chain, $acl, $subjects);
+      $roles[$id] = $result['role'];
+    }
+  }
+  return $roles;
+}
+
+/**
+ * Home album of a user.
+ *
+ * @param int $user_id
+ * @return int 0 when missing
+ */
+function community_plus_home_of($user_id)
+{
+  $query = '
+SELECT ua.home_cat_id
+  FROM '.COMMUNITY_PLUS_USER_ALBUM_TABLE.' AS ua
+    INNER JOIN '.CATEGORIES_TABLE.' AS c ON c.id = ua.home_cat_id
+  WHERE ua.user_id = '.(int)$user_id.'
+;';
+  $rows = query2array($query, null, 'home_cat_id');
+  return empty($rows) ? 0 : (int)$rows[0];
+}
+
+/**
+ * Number of entries in the trash of a user (KONZEPT.md 7.5).
+ *
+ * @param int $user_id
+ * @return int
+ */
+function community_plus_trash_count($user_id)
+{
+  list($count) = pwg_db_fetch_row(pwg_query('SELECT COUNT(*) FROM '.COMMUNITY_PLUS_TRASH_TABLE.' WHERE user_id = '.(int)$user_id.';'));
+  return (int)$count;
 }
 
 /**
@@ -340,10 +477,16 @@ function community_plus_delete_categories($ids)
   $list = implode(',', $ids);
   pwg_query('DELETE FROM '.COMMUNITY_PLUS_ACL_TABLE.' WHERE cat_id IN ('.$list.');');
   pwg_query('DELETE FROM '.COMMUNITY_PLUS_ADDED_TABLE.' WHERE cat_id IN ('.$list.');');
-  pwg_query('DELETE FROM '.COMMUNITY_PLUS_TRASH_TABLE.' WHERE trash_cat_id IN ('.$list.');');
   // a deleted home album comes back on the next page view (7.1)
   pwg_query('DELETE FROM '.COMMUNITY_PLUS_USER_ALBUM_TABLE.' WHERE home_cat_id IN ('.$list.');');
-  pwg_query('UPDATE '.COMMUNITY_PLUS_USER_ALBUM_TABLE.' SET trash_cat_id = NULL WHERE trash_cat_id IN ('.$list.');');
+  // the trash keeps the album with its name: restore skips it (7.5, 7.6)
+
+  // a deleted storage album is created again when it is needed (7.9)
+  global $conf;
+  if (!empty($conf['community_plus_storage']) and in_array((int)$conf['community_plus_storage'], $ids))
+  {
+    conf_delete_param('community_plus_storage');
+  }
 }
 
 /**
@@ -361,11 +504,14 @@ function community_plus_delete_elements($ids)
   $list = implode(',', $ids);
   pwg_query('DELETE FROM '.COMMUNITY_PLUS_ADDED_TABLE.' WHERE image_id IN ('.$list.');');
   pwg_query('DELETE FROM '.COMMUNITY_PLUS_TRASH_TABLE.' WHERE image_id IN ('.$list.');');
+  pwg_query('DELETE FROM '.COMMUNITY_PLUS_TRASH_ALBUM_TABLE.' WHERE image_id IN ('.$list.');');
   pwg_query('DELETE FROM '.COMMUNITY_PLUS_CHECKSUM_TABLE.' WHERE image_id IN ('.$list.');');
 }
 
 /**
- * Event handler: a user is deleted. His photos stay in their albums (5.3).
+ * Event handler: a user is deleted. His photos stay in their albums (5.3);
+ * his trash goes, photos only in it stay at the storage album and are found
+ * with the prefilter "Photos of deleted users" (7.7).
  *
  * @param int $user_id
  */
@@ -373,6 +519,8 @@ function community_plus_delete_user($user_id)
 {
   pwg_query('DELETE FROM '.COMMUNITY_PLUS_ACL_TABLE.' WHERE subject_type = \'user\' AND subject_id = '.(int)$user_id.';');
   pwg_query('DELETE FROM '.COMMUNITY_PLUS_USER_ALBUM_TABLE.' WHERE user_id = '.(int)$user_id.';');
+  pwg_query('DELETE FROM '.COMMUNITY_PLUS_TRASH_TABLE.' WHERE user_id = '.(int)$user_id.';');
+  pwg_query('DELETE FROM '.COMMUNITY_PLUS_TRASH_ALBUM_TABLE.' WHERE user_id = '.(int)$user_id.';');
 }
 
 /**

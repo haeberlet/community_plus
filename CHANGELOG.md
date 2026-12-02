@@ -8,7 +8,8 @@
   members; inherited by all sub-albums.
 - Rights dialog in the gallery for owners of an album and admins, with inherited
   roles, a warning for members who do not see the album, and protection of the
-  last own owner entry.
+  last own owner entry. A click into the field opens the whole list ("All
+  members", groups, members) without typing; typing filters it.
 
 ### Albums
 
@@ -18,7 +19,8 @@
   of creating a second album.
 - "New sub-album" in the toolbar for everybody with at least "contribute": asks
   for the name and goes straight into the new album; its photos are sorted
-  manually.
+  manually. On the home page, admins get "New album" for an album at the top
+  level.
 - Empty albums are shown to members with a role there, as a small list after the
   album tiles, and can be opened.
 
@@ -36,6 +38,94 @@
   note. Works also after a conversion to WebP (own checksum of the original).
 - A message at the end names uploaded, added and skipped files with the reason;
   new photos are briefly highlighted.
+
+### Selection mode
+
+- "Select" comes first among the buttons of Community Plus, after a line that
+  separates them from the buttons of the theme.
+- "Select" turns the header of the theme into the selection header (Bootstrap
+  Darkroom and Modus): the title stays, the count becomes "12 of 312 selected ·
+  Select all · Clear selection", the buttons become the actions, then a line
+  and "Done" (✕) at the far right. The header stays at the top while scrolling.
+- A circle on every thumbnail; click, shift-click for a range, dragging with the
+  mouse paints (with scrolling at the edges). "Select all" takes all photos of
+  the album or list, also those not loaded yet (RV Thumb Scroller). Esc ends it.
+- Actions in an album: add to album, move to album, remove from album (dashed
+  circle with a minus), delete, hand over to a member. In "My photos", search
+  results and other lists: add, delete, hand over.
+- Album picker below the icon: search by album name, the last five targets and
+  the own album, the tree of all albums that are a target for at least one
+  selected photo, with album pictures.
+- If an action is allowed only for part of the selection, it asks first.
+- Every action that was carried out ends the selection mode; cancelling keeps
+  the selection. "Undo" brings the photos back, not the selection mode.
+- Messages stay until the next action, until the page is left or until they
+  are closed; the same for the message after uploading.
+- Messages with "Undo" (and "Open" for the target album). Adding copies the
+  caption; moving takes it along; undoing puts the photos back at their place.
+- Hand over: list of members; asks if the member cannot see some photos.
+
+### Remove and delete
+
+- "Remove from album" takes photos out of this album only, without the trash. If
+  a photo then lies in no album, the message says so: it stays in "My photos" of
+  its contributor.
+- "Delete" is for own contributions (admins: any photo): the photo leaves all
+  albums the user sees and has a role in (admins: all albums) and goes into his
+  trash. Copies in other albums stay; the message counts them ("2 copies stay in
+  albums you may not delete photos from.").
+- An own photo that lies only in albums where the user may not contribute
+  cannot be deleted: "Delete" is grey for it, and with other photos the
+  question names it ("1 photo lies only in albums you may not delete photos
+  from."). If nothing could be deleted after all, the message says so instead
+  of "0 photos deleted".
+- Photos in no album and deleted photos hang at a hidden album "Community Plus:
+  photos without album" (private, granted to nobody), so they show up nowhere in
+  the gallery and are not offered as orphans in the administration.
+
+### My photos, trash, name menu
+
+- Name menu (next to "Logout" and "Profile"): "My home album", "My photos",
+  for admins "All photos", and "Deleted photos" with the number of photos in the
+  trash.
+- "My photos": own contributions in albums with a role, and own photos in no
+  album ("without album" on the thumbnail), the most recently added first. "All
+  photos" for admins: every photo of the gallery, also without album. Both are
+  pages of the theme, with the photo page and paging through the list.
+- "Deleted photos": a page of its own, the most recently deleted first, with
+  "from "A" and "B" · 27 days left" on each thumbnail, in the trash of an admin
+  with the contributor. "Restore" and "Delete for good" on the thumbnail (with
+  the mouse when pointing at it), in the selection mode and in a large view of
+  its own. Restore puts a photo back into every remembered album that still
+  exists and in which the user still has a role, at its place, with its caption;
+  the message names skipped albums. Delete for good always asks and deletes
+  photos that lie in no album and in no other trash from the gallery.
+- After the days of the settings, photos are deleted for good, checked at most
+  once a day at a page view.
+- Batch manager: prefilter "Photos of deleted users".
+- With Like & Bravo: a photo in the own trash has no feedback in the bell; it
+  comes back with the photo. An own photo in no album opens from the bell in
+  "My photos". Names in the bell lead to the home album of the member.
+
+### Fixes
+
+- Dragging a photo within the page no longer opens the upload; only files from
+  outside the browser do.
+- The icons of Community Plus stand on one line with those of Modus and
+  Elegant.
+- Elegant: the circle on the thumbnails is round again, and the frame of a
+  selected photo goes around the photo instead of the whole tile.
+- The frame of a selected photo is visible on the photo too; the darkened photo
+  covered it (Bootstrap Darkroom, Modus, Elegant).
+- Modus: the name menu opens from "Hello …!" only, not from "Logout" and
+  "Profile" next to it, right below that line, so the mouse reaches it from the
+  name; in the size of that line; closed while the bell of Like & Bravo is open.
+- Bootstrap Darkroom, list view: photos stand next to their text again, also
+  outside the selection mode; circle and frame sit at the photo and the card.
+- After deleting one photo the message says "1 photo deleted from all albums."
+- The number of members of a group, the "Upload" tooltip and "Album name" are
+  translated in the gallery too (the texts were only in the admin language
+  files of the core).
 
 ### Settings
 

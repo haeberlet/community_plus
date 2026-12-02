@@ -7,7 +7,7 @@ Community Plus is an **independent plugin** that replaces the plugin
 [Community](https://github.com/plegall/Piwigo-community). It is not made by the
 authors of Community.
 
-Work in progress. The current state (milestones 1 to 3) contains:
+Work in progress. The current state (milestones 1 to 3 and 4a) contains:
 
 - **Roles at albums:** contribute, edit, manage, owner, each including the one
   before. Roles are given to members, groups or all members and apply to all
@@ -24,9 +24,19 @@ Work in progress. The current state (milestones 1 to 3) contains:
 - **Upload into the album:** from the toolbar or by dropping files on the page,
   in the order of the file names, with metadata from the file (including the
   XMP title of Lightroom) and without uploading the same file twice.
+- **Selection mode:** "Select" turns the header of the theme into the selection
+  header. Click, shift-click or drag over photos, then add to an album, move,
+  remove from the album, delete or hand over to another member, with an album
+  picker, a question when only part of the selection is allowed, and "Undo".
+- **Remove and delete:** "Remove from album" takes a photo out of one album.
+  "Delete" takes an own photo out of all albums with a role and puts it into the
+  trash of the person who deletes; copies in other albums stay.
+- **My photos and trash:** the name menu leads to the home album, to "My photos"
+  (own contributions, also those in no album), for admins to "All photos", and to
+  "Deleted photos" with restore and delete for good. After a set number of days
+  deleted photos are deleted for good.
 - **Settings page:** home albums (location, for whom) and the number of days
-  deleted photos stay in the trash. The trash itself comes with a later
-  milestone.
+  deleted photos stay in the trash.
 - **Takeover from Community:** user albums become home albums, upload
   permissions become the role "contribute". A preview shows what is taken over,
   extended, simplified or left out. Community itself stays unchanged.

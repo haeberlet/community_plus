@@ -1,7 +1,7 @@
 <?php
 /*
 Plugin Name: Community Plus
-Version: 0.1.0
+Version: 0.2.0
 Description: Members manage photos and albums through roles at albums, without admin rights. An independent plugin that replaces Community; not by the authors of Community.
 Plugin URI:
 Author: Tilmann Haeberle
@@ -20,7 +20,7 @@ define('COMMUNITY_PLUS_ACL_TABLE', $prefixeTable . 'community_plus_acl');
 define('COMMUNITY_PLUS_ADDED_TABLE', $prefixeTable . 'community_plus_added');
 define('COMMUNITY_PLUS_USER_ALBUM_TABLE', $prefixeTable . 'community_plus_user_album');
 define('COMMUNITY_PLUS_TRASH_TABLE', $prefixeTable . 'community_plus_trash');
-define('COMMUNITY_PLUS_SNAPSHOT_TABLE', $prefixeTable . 'community_plus_album_snapshot');
+define('COMMUNITY_PLUS_TRASH_ALBUM_TABLE', $prefixeTable . 'community_plus_trash_album');
 define('COMMUNITY_PLUS_CHECKSUM_TABLE', $prefixeTable . 'community_plus_checksum');
 
 include_once(COMMUNITY_PLUS_PATH . 'include/functions_logic.inc.php');
@@ -53,6 +53,37 @@ add_event_handler('user_init', 'community_plus_user_init',
 // album page: buttons in the toolbar of the theme, empty sub-albums
 add_event_handler('loc_end_index', 'community_plus_index_buttons',
   EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/toolbar.inc.php');
+
+// name of the theme as a class of the page: icons on one line with the theme
+add_event_handler('loc_begin_page_header', 'community_plus_theme_class',
+  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/toolbar.inc.php');
+
+// pages of their own: "Meine Fotos", "Alle Fotos", "Gelöschte Fotos" (7.2, 7.5)
+add_event_handler('loc_end_section_init', 'community_plus_section_init',
+  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/sections.inc.php');
+
+// photo page of a photo in no album: no storage album in the list of albums
+add_event_handler('loc_end_picture', 'community_plus_picture_albums',
+  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/sections.inc.php');
+
+// entries in the name menu of the theme (7.1)
+add_event_handler('loc_begin_page_tail', 'community_plus_name_menu',
+  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/sections.inc.php');
+
+// Like & Bravo: no feedback on photos in the own trash, photos in no album
+// open from "Meine Fotos", names lead to home albums (KONZEPT.md 10)
+add_event_handler('like_bravo_feedback_own_photos', 'community_plus_feedback_own_photos',
+  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/sections.inc.php');
+add_event_handler('like_bravo_feedback_photo_urls', 'community_plus_feedback_photo_urls',
+  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/sections.inc.php');
+add_event_handler('like_bravo_home_albums', 'community_plus_feedback_home_albums',
+  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/sections.inc.php');
+
+// batch manager: prefilter "Photos of deleted users" (7.7)
+add_event_handler('get_batch_manager_prefilters', 'community_plus_batch_prefilters',
+  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/sections.inc.php');
+add_event_handler('perform_batch_manager_prefilters', 'community_plus_batch_perform',
+  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/sections.inc.php');
 
 /**
  * Loads the language files.

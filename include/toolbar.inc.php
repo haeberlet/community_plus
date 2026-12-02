@@ -1,6 +1,9 @@
 <?php
 defined('PHPWG_ROOT_PATH') or die('Hacking attempt!');
 
+include_once(COMMUNITY_PLUS_PATH . 'include/ws_photos.inc.php');
+include_once(COMMUNITY_PLUS_PATH . 'include/sections.inc.php');
+
 /**
  * Inline SVG icons of the gallery (no icon font, CLAUDE.md).
  *
@@ -17,6 +20,21 @@ function community_plus_icon($name, $size=20)
     'newalbum' => '<defs><mask id="communityPlusMaskNew"><rect width="24" height="24" fill="#fff"/><path d="M12 8v8M8 12h8" stroke="#000" stroke-width="2.2"/></mask></defs><rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" stroke="none" mask="url(#communityPlusMaskNew)"/>',
     // placeholder for an album without photos: a picture glyph (mountain and sun)
     'emptyalbum' => '<circle cx="8.5" cy="9" r="1.6"/><path d="M3.5 17.5l5-5 3.5 3.5 2.5-2.5 6 6"/>',
+    'select' => '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>',
+    'close' => '<path d="M6 6l12 12M18 6L6 18"/>',
+    // add: dashed square over a full square; move: arrow out of the square (12.2)
+    'add' => '<defs><mask id="communityPlusMaskAdd"><rect width="24" height="24" fill="#fff"/><rect x="7" y="1" width="16" height="16" fill="#000"/></mask></defs><rect x="2" y="9" width="13" height="13" rx="1.5" fill="currentColor" stroke="none" mask="url(#communityPlusMaskAdd)"/><rect x="9" y="3" width="12" height="12" stroke-dasharray="2.4 2.2" stroke-linecap="butt"/>',
+    'move' => '<defs><mask id="communityPlusMaskMove"><rect width="24" height="24" fill="#fff"/><path d="M9 15L21 3" stroke="#000" stroke-width="6"/></mask></defs><rect x="3" y="9" width="12" height="12" rx="1.5" fill="currentColor" stroke="none" mask="url(#communityPlusMaskMove)"/><path d="M9 15L20 4M13.5 4H20v6.5"/>',
+    'delete' => '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+    // remove from this album: dashed circle with a minus, like Lightroom (7.3)
+    'remove' => '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3.2 2.6" stroke-linecap="butt"/><path d="M8 12h8"/>',
+    'transfer' => '<circle cx="6" cy="7.5" r="3"/><path d="M1 19a5 5 0 0 1 10 0"/><path d="M14 13h8M18 9l4 4-4 4"/>',
+    'restore' => '<path d="M4.5 9.5A8 8 0 1 1 4 14"/><path d="M4 4.5v5h5"/>',
+    'purge' => '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11l4 5M14 11l-4 5"/>',
+    'search' => '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    'chevron' => '<path d="M9 6l6 6-6 6"/>',
+    'prev' => '<path d="M15 5l-7 7 7 7"/>',
+    'next' => '<path d="M9 5l7 7-7 7"/>',
     );
   return '<svg class="community-plus-icon" viewBox="0 0 24 24" width="'.$size.'" height="'.$size.'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
     .$paths[$name].'</svg>';
@@ -33,32 +51,93 @@ function community_plus_icon($name, $size=20)
  */
 function community_plus_toolbar_button($id, $icon, $label)
 {
-  return '<a href="#" id="'.$id.'" class="nav-link pwg-state-default pwg-button" title="'.htmlspecialchars($label).'" rel="nofollow">'
+  return '<a href="#" id="'.$id.'" class="nav-link pwg-state-default pwg-button community-plus-tb" title="'.htmlspecialchars($label).'" rel="nofollow">'
     .community_plus_icon($icon)
     .'<span class="pwg-button-text d-lg-none ml-2">'.$label.'</span></a>';
 }
 
 /**
+ * Event handler (loc_begin_page_header): the theme as a class of the page,
+ * "community-plus-theme-modus". The themes place their icons a little
+ * differently; gallery.css aligns the icons of the plugin with them.
+ */
+function community_plus_theme_class()
+{
+  global $page, $user;
+
+  if ((defined('IN_ADMIN') and IN_ADMIN) or empty($user['theme']))
+  {
+    return;
+  }
+  $page['body_classes'][] = 'community-plus-theme-'.preg_replace('/[^a-z0-9_-]/', '', strtolower($user['theme']));
+}
+
+/**
  * Event handler (loc_end_index): buttons of Community Plus in the toolbar of
- * an album page (KONZEPT.md 12.2), and the empty albums the member may see
- * (11).
+ * a page (KONZEPT.md 12.2): "Select" first, then upload, new sub-album and
+ * rights in an album, "New album" for admins on the home page; the empty
+ * albums the member may see (11).
  */
 function community_plus_index_buttons()
 {
   global $page, $template;
 
-  if (!isset($page['section']) or 'categories' != $page['section'])
+  if (!isset($page['section']))
   {
     return;
   }
 
-  $cat_id = empty($page['category']['id']) ? 0 : (int)$page['category']['id'];
-  community_plus_index_empty_albums($cat_id);
-
-  if (0 == $cat_id or in_array($cat_id, community_plus_trash_albums()))
+  $assets = false;
+  $cat_id = ('categories' == $page['section'] and !empty($page['category']['id'])) ? (int)$page['category']['id'] : 0;
+  if ('categories' == $page['section'])
   {
-    return;
+    community_plus_index_empty_albums($cat_id);
   }
+  if (in_array($page['section'], community_plus_sections()))
+  {
+    // the calendar of the core does not know these pages; the trash keeps
+    // its own order and has its own large view (12.9)
+    $template->clear_assign(array('U_MODE_POSTED', 'U_MODE_CREATED'));
+    if ('deleted_photos' == $page['section'])
+    {
+      $template->clear_assign(array('image_orders', 'U_SLIDESHOW'));
+    }
+    $assets = true;
+  }
+
+  if (community_plus_index_selection())
+  {
+    $assets = true;
+  }
+  if ($cat_id > 0 and $cat_id != community_plus_storage_album() and community_plus_index_album_buttons($cat_id))
+  {
+    $assets = true;
+  }
+  // admins create albums on the home page (12.12)
+  if ('categories' == $page['section'] and 0 == $cat_id and empty($page['flat']) and is_admin())
+  {
+    community_plus_new_album_button(0, l10n('New album'), l10n('New album on the home page'));
+    $assets = true;
+  }
+
+  if ($assets)
+  {
+    $template->func_combine_css(array(
+      'id' => 'community_plus_gallery',
+      'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/css/gallery.css',
+      ));
+  }
+}
+
+/**
+ * Upload, new sub-album and rights in the toolbar of an album.
+ *
+ * @param int $cat_id
+ * @return bool whether assets were added
+ */
+function community_plus_index_album_buttons($cat_id)
+{
+  global $page, $template;
 
   $role = community_plus_current_role($cat_id);
   $assets = false;
@@ -107,24 +186,8 @@ function community_plus_index_buttons()
 
   if (community_plus_can('create_subalbum', $role))
   {
-    $template->add_index_button(community_plus_toolbar_button('communityPlusNewAlbumButton', 'newalbum', l10n('New sub-album')), BUTTONS_RANK_NEUTRAL);
-    $template->func_combine_script(array(
-      'id' => 'community_plus_newalbum',
-      'load' => 'footer',
-      'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/newalbum.js',
-      ));
-    $template->block_footer_script(null, 'window.communityPlusNewAlbum = '.json_encode(array(
-      'ws' => get_root_url().'ws.php?format=json',
-      'parentId' => $cat_id,
-      'token' => get_pwg_token(),
-      'text' => array(
-        'title' => l10n('New sub-album in "%s"', strip_tags(trigger_change('render_category_name', $page['category']['name'], 'community_plus_new_album'))),
-        'placeholder' => l10n('Album name'),
-        'create' => l10n('Create album'),
-        'empty' => l10n('The name must not be empty.'),
-        'error' => l10n('The album could not be created.'),
-        ),
-      )).';');
+    community_plus_new_album_button($cat_id, l10n('New sub-album'),
+      l10n('New sub-album in "%s"', strip_tags(trigger_change('render_category_name', $page['category']['name'], 'community_plus_new_album'))));
     $assets = true;
   }
 
@@ -140,13 +203,364 @@ function community_plus_index_buttons()
     $assets = true;
   }
 
-  if ($assets)
+  return $assets;
+}
+
+/**
+ * "New sub-album" in an album, "New album" on the home page (12.12).
+ *
+ * @param int $parent_id 0 for the home page
+ * @param string $label
+ * @param string $title title of the small window
+ */
+function community_plus_new_album_button($parent_id, $label, $title)
+{
+  global $template;
+
+  $template->add_index_button(community_plus_toolbar_button('communityPlusNewAlbumButton', 'newalbum', $label), BUTTONS_RANK_NEUTRAL);
+  $template->func_combine_script(array(
+    'id' => 'community_plus_newalbum',
+    'load' => 'footer',
+    'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/newalbum.js',
+    ));
+  $template->block_footer_script(null, 'window.communityPlusNewAlbum = '.json_encode(array(
+    'ws' => get_root_url().'ws.php?format=json',
+    'parentId' => (int)$parent_id,
+    'token' => get_pwg_token(),
+    'text' => array(
+      'title' => $title,
+      'placeholder' => l10n('Album name'),
+      'create' => l10n('Create album'),
+      'empty' => l10n('The name must not be empty.'),
+      'error' => l10n('The album could not be created.'),
+      ),
+    )).';');
+}
+
+/**
+ * "Select" and the data of the selection mode (KONZEPT.md 12.3): every photo
+ * of the page, also those not loaded yet, with what the user may do with it.
+ * In an album: add, move, remove, delete, hand over; in "Meine Fotos",
+ * "Alle Fotos", search results and other lists: add, delete, hand over; in
+ * the trash: restore and delete for good (12.9).
+ *
+ * @return bool whether assets were added
+ */
+function community_plus_index_selection()
+{
+  global $page, $template, $user, $conf;
+
+  if (is_a_guest() or 'generic' == $user['status'])
   {
-    $template->func_combine_css(array(
-      'id' => 'community_plus_gallery',
-      'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/css/gallery.css',
-      ));
+    return false;
   }
+
+  $cat_id = ('categories' == $page['section'] and !empty($page['category']['id'])) ? (int)$page['category']['id'] : 0;
+  if (empty($page['items']))
+  {
+    // no "Select", but the message after the last photo left the page
+    $template->func_combine_script(array(
+      'id' => 'community_plus_select',
+      'load' => 'footer',
+      'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/select.js',
+      ));
+    $template->block_footer_script(null, 'window.communityPlusSelect = '.json_encode(array(
+      'ws' => get_root_url().'ws.php?format=json',
+      'token' => get_pwg_token(),
+      'context' => 'empty',
+      'ids' => array(),
+      'own' => array(),
+      'icons' => array(),
+      'text' => community_plus_selection_texts(),
+      )).';');
+    return true;
+  }
+  if ('deleted_photos' == $page['section'])
+  {
+    $context = 'trash';
+  }
+  elseif (in_array($page['section'], array('my_photos', 'all_photos')))
+  {
+    $context = 'mine';
+  }
+  elseif ($cat_id and empty($page['flat']))
+  {
+    $context = 'album';
+  }
+  else
+  {
+    $context = 'other';
+  }
+
+  $ids = array_values(array_map('intval', $page['items']));
+  $own = array();
+  foreach (array_chunk($ids, 2000) as $chunk)
+  {
+    $query = '
+SELECT id
+  FROM '.IMAGES_TABLE.'
+  WHERE added_by = '.(int)$user['id'].'
+    AND id IN ('.implode(',', $chunk).')
+;';
+    $own = array_merge($own, array_map('intval', query2array($query, null, 'id')));
+  }
+
+  $config = array(
+    'ws' => get_root_url().'ws.php?format=json',
+    'token' => get_pwg_token(),
+    'context' => $context,
+    'catId' => 'album' == $context ? $cat_id : 0,
+    'catName' => 'album' == $context ? community_plus_plain_name($page['category']['name']) : '',
+    'role' => 'album' == $context ? community_plus_current_role($cat_id) : 0,
+    'admin' => is_admin(),
+    'trashDays' => (int)$conf['community_plus']['trash_days'],
+    'ids' => $ids,
+    'own' => $own,
+    // own photos deleting reaches; a photo only in albums where the user may
+    // not contribute stays out (7.4)
+    'deletable' => is_admin() ? array() : array_keys(community_plus_delete_reach($own, false)),
+    'icons' => array(),
+    'text' => community_plus_selection_texts(),
+    );
+  foreach (array('select', 'close', 'add', 'move', 'remove', 'delete', 'transfer', 'restore', 'purge', 'search', 'chevron', 'emptyalbum', 'prev', 'next') as $name)
+  {
+    $config['icons'][$name] = community_plus_icon($name);
+  }
+
+  if ('trash' == $context)
+  {
+    community_plus_trash_view_data($ids, $config);
+  }
+  elseif ('mine' == $context)
+  {
+    // "ohne Album" below photos in no album (7.2)
+    $albums = community_plus_photo_albums($ids);
+    $config['labels'] = array();
+    foreach ($ids as $id)
+    {
+      if (!isset($albums[$id]))
+      {
+        $config['labels'][$id] = l10n('without album');
+      }
+    }
+  }
+
+  $template->add_index_button(community_plus_toolbar_button('communityPlusSelectButton', 'select', l10n('Select')), BUTTONS_RANK_NEUTRAL);
+  $template->func_combine_script(array(
+    'id' => 'community_plus_select',
+    'load' => 'footer',
+    'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/select.js',
+    ));
+  $template->block_footer_script(null, 'window.communityPlusSelect = '.json_encode($config).';');
+  return true;
+}
+
+/**
+ * Labels and large view of the trash (KONZEPT.md 12.9): "aus „A“ und „B“ ·
+ * noch 27 Tage", in the trash of an admin with the contributor first.
+ *
+ * @param int[] $ids
+ * @param array $config the configuration of the selection mode
+ */
+function community_plus_trash_view_data($ids, &$config)
+{
+  global $user, $conf;
+
+  $days = $conf['community_plus']['trash_days'];
+  $entries = community_plus_trash_entries($user['id'], $ids);
+  list($now) = pwg_db_fetch_row(pwg_query('SELECT UNIX_TIMESTAMP();'));
+
+  $query = '
+SELECT id, file, name, path, representative_ext, width, height, rotation, added_by
+  FROM '.IMAGES_TABLE.'
+  WHERE id IN ('.implode(',', array_map('intval', $ids)).')
+;';
+  $rows = query2array($query, 'id');
+  $names = community_plus_user_names(array_map(function ($r) { return $r['added_by']; }, $rows));
+
+  $config['labels'] = array();
+  $config['photos'] = array();
+  foreach ($ids as $id)
+  {
+    if (!isset($entries[$id], $rows[$id]))
+    {
+      continue;
+    }
+    $left = community_plus_trash_days_left($entries[$id]['deleted_ts'], (int)$now, $days);
+    $when = 0 == $left ? l10n('deleted today') : (1 == $left ? l10n('1 day left') : l10n('%d days left', $left));
+    $from = array();
+    foreach ($entries[$id]['albums'] as $album)
+    {
+      $from[] = l10n('"%s"', community_plus_plain_name($album['cat_name']));
+    }
+    $parts = array();
+    if ((int)$rows[$id]['added_by'] != (int)$user['id'])
+    {
+      $parts[] = l10n('Contribution by %s', isset($names[$rows[$id]['added_by']]) ? $names[$rows[$id]['added_by']] : '?');
+    }
+    $parts[] = empty($from) ? l10n('without album') : l10n('from %s', community_plus_join_names($from));
+    $parts[] = $when;
+    $config['labels'][$id] = implode(' · ', $parts);
+
+    $title = trim((string)$rows[$id]['name']);
+    $config['photos'][$id] = array(
+      'src' => DerivativeImage::url(IMG_LARGE, $rows[$id]),
+      'title' => '' === $title ? get_name_from_file($rows[$id]['file']) : community_plus_plain_name($title),
+      );
+  }
+}
+
+/**
+ * „A“, „B“ und „C“.
+ *
+ * @param string[] $names already quoted
+ * @return string
+ */
+function community_plus_join_names($names)
+{
+  if (count($names) < 2)
+  {
+    return implode('', $names);
+  }
+  $last = array_pop($names);
+  return l10n('%s and %s', implode(', ', $names), $last);
+}
+
+/**
+ * Texts of the selection mode.
+ *
+ * @return array
+ */
+function community_plus_selection_texts()
+{
+  return array(
+    'select' => l10n('Select'),
+    'done' => l10n('Done'),
+    'countOf' => l10n('%d of %d selected'),
+    'selectAll' => l10n('Select all'),
+    'selectNone' => l10n('Clear selection'),
+    'add' => l10n('Add to album'),
+    'move' => l10n('Move to album'),
+    'remove' => l10n('Remove from album'),
+    'delete' => l10n('Delete'),
+    'transfer' => l10n('Hand over to member'),
+    'restore' => l10n('Restore'),
+    'purge' => l10n('Delete for good'),
+    'searchAlbum' => l10n('Search album …'),
+    'searchMember' => l10n('Search member …'),
+    'recent' => l10n('Recent'),
+    'allAlbums' => l10n('All albums'),
+    'yourAlbum' => l10n('your album'),
+    'noAlbum' => l10n('No matching album'),
+    'noTarget' => l10n('There is no album you may put this selection in.'),
+    'noMember' => l10n('No member found'),
+    'expand' => l10n('Expand'),
+    'cancel' => l10n('Cancel'),
+    'close' => l10n('Close'),
+    'open' => l10n('Open'),
+    'undo' => l10n('Undo'),
+    'prev' => l10n('Previous photo'),
+    'next' => l10n('Next photo'),
+    'error' => l10n('The action could not be carried out.'),
+    'photo1' => l10n('1 photo'),
+    'photoN' => l10n('%d photos'),
+    // partial selection (12.3)
+    'partialTitle' => array(
+      'add' => l10n('Add only %d of %d photos?'),
+      'move' => l10n('Move only %d of %d photos?'),
+      'remove' => l10n('Remove only %d of %d photos?'),
+      'delete' => l10n('Delete only %d of %d photos?'),
+      'transfer' => l10n('Hand over only %d of %d photos?'),
+      ),
+    'partialOthers1' => l10n('1 photo is a contribution by another member.'),
+    'partialOthersN' => l10n('%d photos are contributions by other members.'),
+    'partialLocked1' => l10n('1 photo lies only in albums you may not delete photos from.'),
+    'partialLockedN' => l10n('%d photos lie only in albums you may not delete photos from.'),
+    'partialWhy1' => array(
+      'add' => l10n('You may not add it to "%s".'),
+      'move' => l10n('You may not move it to "%s".'),
+      'remove' => l10n('You may not remove it from this album.'),
+      'delete' => l10n('You may not delete it.'),
+      'deleteRemove' => l10n('You can only remove it from the album.'),
+      'transfer' => l10n('Only admins may hand it over.'),
+      ),
+    'partialWhyN' => array(
+      'add' => l10n('You may not add them to "%s".'),
+      'move' => l10n('You may not move them to "%s".'),
+      'remove' => l10n('You may not remove them from this album.'),
+      'delete' => l10n('You may not delete them.'),
+      'deleteRemove' => l10n('You can only remove them from the album.'),
+      'transfer' => l10n('Only admins may hand them over.'),
+      ),
+    'partialButton' => array(
+      'add' => l10n('Add %s'),
+      'move' => l10n('Move %s'),
+      'remove' => l10n('Remove %s'),
+      'delete' => l10n('Delete %s'),
+      'transfer' => l10n('Hand over %s'),
+      ),
+    // results
+    'added' => l10n('%s added to "%s".'),
+    'alreadyOne' => l10n('1 photo was already there.'),
+    'alreadyMany' => l10n('%d photos were already there.'),
+    'allThereOne' => l10n('The photo is already in "%s".'),
+    'allThereMany' => l10n('All %d photos are already in "%s".'),
+    'moved' => l10n('%s moved to "%s".'),
+    'transferred' => l10n('%s handed over to %s.'),
+    // remove from this album (7.3)
+    'removed' => l10n('%s removed from "%s".'),
+    'looseOwn1' => l10n('It lies in no other album, you find it in "My photos".'),
+    'looseOther1' => l10n('It lies in no other album and stays in "My photos" of %s.'),
+    'looseSomeOwn1' => l10n('1 of them lies in no other album, you find it in "My photos".'),
+    'looseSomeOther1' => l10n('1 of them lies in no other album and stays in "My photos" of %s.'),
+    'looseSomeOwnN' => l10n('%d of them lie in no other album, you find them in "My photos".'),
+    'looseSomeOtherN' => l10n('%d of them lie in no other album and stay in "My photos" of their contributors.'),
+    // delete (7.4): from all albums, kept in the trash for the days of the settings
+    'deletedAll1' => l10n('1 photo deleted from all albums.'),
+    'deletedAllN' => l10n('%d photos deleted from all albums.'),
+    'deletedMine1' => l10n('1 photo deleted from your albums.'),
+    'deletedMineN' => l10n('%d photos deleted from your albums.'),
+    'copies1' => l10n('1 copy stays in an album you may not delete photos from.'),
+    'copiesN' => l10n('%d copies stay in albums you may not delete photos from.'),
+    'kept1' => l10n('It stays in "Deleted photos" for %d days.'),
+    'keptN' => l10n('They stay in "Deleted photos" for %d days.'),
+    'keptCopies' => l10n('Deleted photos stay in "Deleted photos" for %d days.'),
+    'notDeleted1' => l10n('The photo could not be deleted.'),
+    'notDeletedN' => l10n('The photos could not be deleted.'),
+    // restore (7.5, 12.9)
+    'restoredOwn1' => l10n('Photo restored. You find it in "My photos" and in the albums it lay in before.'),
+    'restoredOwnN' => l10n('%d photos restored. You find them in "My photos" and in the albums they lay in before.'),
+    'restoredLoose1' => l10n('Photo restored. You find it in "My photos".'),
+    'restoredLooseN' => l10n('%d photos restored. You find them in "My photos".'),
+    'restoredTo' => l10n('%s restored and put back into "%s".'),
+    'restoredMany' => l10n('%s restored and put back into %d albums.'),
+    'restored' => l10n('%s restored.'),
+    'gone' => l10n('%s no longer exists.'),
+    'norole' => l10n('You no longer have a role in %s.'),
+    'quote' => l10n('"%s"'),
+    'and' => l10n('%s and %s'),
+    // hand over to a member who cannot see the photos (12.7)
+    'hiddenTitleOne' => l10n('%s cannot see this photo'),
+    'hiddenTitleAll' => l10n('%s cannot see these %d photos'),
+    'hiddenTitleSome' => l10n('%s cannot see %d of these photos'),
+    'hiddenText' => l10n('They lie only in albums %1$s may not open. Afterwards they would be contributions by %1$s, but %1$s would not find them.'),
+    'hiddenText1' => l10n('It lies only in albums %1$s may not open. Afterwards it would be a contribution by %1$s, but %1$s would not find it.'),
+    'hiddenButton' => l10n('Hand over anyway'),
+    // delete for good (12.9)
+    'purgeTitleOne' => l10n('Delete photo for good?'),
+    'purgeTitleMany' => l10n('Delete %d photos for good?'),
+    'purgeNoRestore' => l10n('You cannot restore them afterwards.'),
+    'purgeAllStay' => l10n('They stay in the other albums they lie in.'),
+    'purgeAllGo' => l10n('They will be deleted from the gallery.'),
+    'purgeSome' => l10n('%d of them will be deleted from the gallery, the other %d stay in the other albums they lie in.'),
+    'purgeSome1' => l10n('%d of them will be deleted from the gallery, the other one stays in the other albums it lies in.'),
+    'purgeOne' => l10n('1 of them will be deleted from the gallery, the other %d stay in the other albums they lie in.'),
+    'purgeOne1' => l10n('1 of them will be deleted from the gallery, the other one stays in the other albums it lies in.'),
+    'purgeNoRestore1' => l10n('You cannot restore it afterwards.'),
+    'purgeAllStay1' => l10n('It stays in the other albums it lies in.'),
+    'purgeAllGo1' => l10n('It will be deleted from the gallery.'),
+    'purged' => l10n('%s deleted for good.'),
+    );
 }
 
 /**
@@ -182,6 +596,9 @@ function community_plus_rights_config($cat_id)
       'hasOwner' => l10n('already owner'),
       'hasFromAbove' => l10n('has %s from above'),
       'noMatch' => l10n('No member and no group found'),
+      'showList' => l10n('Show list'),
+      'groups' => l10n('Groups (list)'),
+      'people' => l10n('Members (list)'),
       'notSeen' => l10n('Does not see the album.'),
       'groupNotSeen' => l10n('The group does not see the album.'),
       'allNotSeen' => l10n('Not all members see the album.'),

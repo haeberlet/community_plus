@@ -83,6 +83,13 @@ function community_plus_user_init()
 {
   global $user, $conf;
 
+  // deleted photos whose time is up, at most once a day (7.5)
+  if (!isset($conf['community_plus_trash_checked']) or $conf['community_plus_trash_checked'] != date('Y-m-d'))
+  {
+    include_once(COMMUNITY_PLUS_PATH.'include/actions.inc.php');
+    community_plus_trash_housekeeping();
+  }
+
   if (is_a_guest() or 'generic' == $user['status'])
   {
     return;
@@ -117,7 +124,7 @@ SELECT cat_id
     AND count_images = 0
 ;';
   $empty = array_map('intval', query2array($query, null, 'cat_id'));
-  $community_plus_empty_albums = array_values(array_diff($empty, community_plus_trash_albums()));
+  $community_plus_empty_albums = array_values(array_diff($empty, array(community_plus_storage_album())));
 }
 
 /**
@@ -218,7 +225,7 @@ SELECT DISTINCT cat_id
     $uppercats[$cat_id] = array_map('intval', explode(',', $album['uppercats']));
   }
 
-  $visible = community_plus_visible_empty_albums($forbidden, $really_forbidden, $uppercats, $role_albums, community_plus_trash_albums());
+  $visible = community_plus_visible_empty_albums($forbidden, $really_forbidden, $uppercats, $role_albums, array(community_plus_storage_album()));
   if (empty($visible))
   {
     return;

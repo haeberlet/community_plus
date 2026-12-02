@@ -1,7 +1,7 @@
 /*
- * Community Plus: "New sub-album" (KONZEPT.md 12.12). A small window below
- * the button asks for the name; after "Create" the page goes straight into
- * the new album.
+ * Community Plus: "New sub-album", and "New album" for admins on the home
+ * page (KONZEPT.md 12.12). A small window below the button asks for the name;
+ * after "Create" the page goes straight into the new album.
  */
 (function () {
   'use strict';

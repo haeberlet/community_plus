@@ -59,8 +59,15 @@ html.community-plus-noscroll { overflow: hidden; }
 .community-plus-add > svg { position: absolute; left: 11px; top: 11px; color: var(--cp-muted); }
 .community-plus-add input {
   width: 100%; box-sizing: border-box; background: var(--cp-field); border: 1px solid var(--cp-line);
-  border-radius: 8px; padding: 9px 12px 9px 36px; color: var(--cp-fg);
+  border-radius: 8px; padding: 9px 38px 9px 36px; color: var(--cp-fg);
 }
+/* the arrow shows that the field opens a list (12.8) */
+.community-plus-combo {
+  position: absolute; right: 5px; top: 5px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: none; border-radius: 6px; color: var(--cp-muted); cursor: pointer; padding: 0;
+}
+.community-plus-combo:hover { background: var(--cp-line); color: var(--cp-fg); }
+.community-plus-add input[aria-expanded="true"] ~ .community-plus-combo svg { transform: rotate(180deg); }
 .community-plus-add input:focus { border-color: var(--cp-accent); outline: none; }
 /* in the flow, not floating: the body of the dialog scrolls and would clip it */
 .community-plus-sugg {
@@ -75,6 +82,7 @@ html.community-plus-noscroll { overflow: hidden; }
 .community-plus-sugg button:disabled { color: var(--cp-muted); cursor: default; }
 .community-plus-sugg small { color: var(--cp-muted); margin-left: auto; font-size: 12px; white-space: nowrap; }
 .community-plus-none { padding: 8px 10px; color: var(--cp-muted); }
+.community-plus-sh { padding: 8px 10px 3px; font-size: 12px; font-weight: 600; color: var(--cp-muted); }
 
 .community-plus-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 0; border-bottom: 1px solid var(--cp-line); }
 .community-plus-row:last-child { border-bottom: none; }
@@ -220,3 +228,194 @@ html.community-plus-noscroll { overflow: hidden; }
 .community-plus-new-photo { animation: community-plus-new 3s ease-out 1; }
 @keyframes community-plus-new { 0%, 60% { box-shadow: 0 0 0 3px #2f6fdb; } 100% { box-shadow: 0 0 0 3px transparent; } }
 @media (prefers-reduced-motion: reduce) { .community-plus-new-photo { animation: none; box-shadow: 0 0 0 3px #2f6fdb; } }
+
+/* Toolbar (KONZEPT.md 12.2): a line between the buttons of the theme and those of Community Plus */
+li:not(:has(.community-plus-tb)) + li:has(.community-plus-tb),
+.community-plus-selli-done { position: relative; margin-left: 9px; }
+li:not(:has(.community-plus-tb)) + li:has(.community-plus-tb)::before,
+.community-plus-selli-done::before {
+  content: ""; position: absolute; left: -5px; top: 50%; width: 1px; height: 20px; margin-top: -10px; background: currentColor; opacity: .3;
+}
+/* SVG icons on one line with the icon fonts of the themes (Modus) */
+.community-plus-tb, .community-plus-sb { display: inline-flex !important; align-items: center; justify-content: center; vertical-align: middle; line-height: 1; }
+.community-plus-tb .community-plus-icon { display: block; flex: none; }
+/* like the icons of the default theme and Elegant (26px high, at the top of the line);
+   Modus places its icons 1.5px higher */
+.categoryActions .community-plus-tb { vertical-align: top; height: 26px; min-width: 28px; padding: 0 4px !important; box-sizing: border-box; }
+.community-plus-theme-modus .categoryActions .community-plus-tb { height: 23px; }
+.categoryActions .community-plus-tb .pwg-button-text { display: none; }
+
+/* Selection mode (KONZEPT.md 12.3): the header of the theme becomes the selection header */
+.community-plus-selul > li:not(.community-plus-selli) { display: none !important; }
+.community-plus-selli[hidden] { display: none !important; }
+.community-plus-selli { list-style: none; display: inline-flex; align-items: center; }
+.community-plus-selhead .navbar-collapse { display: flex !important; flex-basis: auto; }
+.community-plus-selhead .nb_items { display: none; }
+.community-plus-stick { position: sticky; top: 0; z-index: 1000; }
+.community-plus-selline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 0; margin-left: 12px; font-size: 14px; font-weight: normal; }
+.community-plus-selline[hidden] { display: none !important; }
+h2 + .community-plus-selline, .titrePage .community-plus-selline { display: flex; margin: 2px 0 6px; }
+.community-plus-selcount { font-weight: 600; font-variant-numeric: tabular-nums; }
+.community-plus-dot { margin: 0 8px; opacity: .6; }
+.community-plus-link { background: none; border: none; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
+.community-plus-link:disabled { opacity: .45; text-decoration: none; cursor: default; }
+.community-plus-sep { display: inline-block; width: 1px; height: 20px; background: currentColor; opacity: .3; margin: 0 6px; }
+.community-plus-sb {
+  position: relative; width: 38px; height: 38px;
+  border: none; background: transparent; color: inherit; border-radius: 50%; cursor: pointer; padding: 0;
+}
+.community-plus-sb:hover:not(:disabled), .community-plus-sb[aria-expanded="true"] { background: rgba(127, 127, 127, .2); }
+.community-plus-sb:disabled { opacity: .3; cursor: default; }
+.community-plus-sb:focus-visible, .community-plus-link:focus-visible { outline: 2px solid #2f6fdb; outline-offset: 2px; }
+.community-plus-sb[data-tip]:hover::after, .community-plus-sb[data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap;
+  background: #000; color: #fff; font: 12px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 4px 8px; border-radius: 4px; pointer-events: none; z-index: 10;
+}
+.community-plus-selli:last-child .community-plus-sb[data-tip]:hover::after, .community-plus-selli:last-child .community-plus-sb[data-tip]:focus-visible::after { left: auto; right: 0; transform: none; }
+.community-plus-sb[aria-expanded="true"]::after { display: none; }
+
+/* circles and labels on the thumbnails */
+.community-plus-imgwrap { position: relative; }
+.community-plus-inlinewrap { display: inline-block; }
+.community-plus-check {
+  position: absolute; top: 8px; left: 8px; z-index: 3; width: 24px; height: 24px; box-sizing: border-box;
+  border-radius: 50%; border: 2px solid #fff; background: rgba(0, 0, 0, .35); box-shadow: 0 0 2px rgba(0, 0, 0, .5);
+  display: none; place-items: center; pointer-events: none;
+}
+html.community-plus-selecting .community-plus-check { display: grid; }
+html.community-plus-selecting .community-plus-thumb { cursor: pointer; -webkit-user-select: none; user-select: none; }
+html.community-plus-selecting .community-plus-thumb img { -webkit-user-drag: none; }
+.community-plus-thumb.community-plus-on .community-plus-check { background: #2f6fdb; border-color: #2f6fdb; }
+.community-plus-thumb.community-plus-on .community-plus-check::after {
+  content: ""; width: 10px; height: 6px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translate(1px, -1px);
+}
+html.community-plus-selecting .community-plus-thumb.community-plus-on img { filter: brightness(.8); }
+/* frame of a selected photo: a layer above the darkened photo, which would cover an outline;
+   around the tile (Darkroom, Modus). In the default theme and Elegant the list item is inline
+   and the tile holds the caption too: there the frame goes around the photo. */
+html.community-plus-selecting .community-plus-thumb:not(:has(> .wrap1)) { position: relative; }
+html.community-plus-selecting .community-plus-thumb.community-plus-on:not(:has(> .wrap1))::after,
+html.community-plus-selecting .community-plus-thumb.community-plus-on > .wrap1 .wrap2 > a::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; border: 3px solid #2f6fdb; border-radius: inherit; pointer-events: none;
+}
+.community-plus-label {
+  position: absolute; left: 8px; bottom: 8px; z-index: 2; max-width: calc(100% - 16px); box-sizing: border-box;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none;
+  background: rgba(0, 0, 0, .62); color: #fff; border-radius: 4px; padding: 2px 7px;
+  font: 12px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+/* Bootstrap Darkroom, list view: the photo floats left of the text; the link stays as in the theme,
+   circle and labels take the corner of the card, which is the corner of the photo */
+.community-plus-imgwrap:has(> img.card-img-left) { display: inline; position: static; }
+/* the default theme and Elegant give every span in .thumbnails the width of the thumbnails */
+.thumbnails .community-plus-check { width: 24px; }
+.thumbnails .community-plus-label, .thumbnails .community-plus-tacts { width: auto; }
+/* in the trash at the top: the actions are at the bottom (12.9) */
+.community-plus-label-top { top: 8px; bottom: auto; }
+html.community-plus-selecting .community-plus-label-top { left: 40px; max-width: calc(100% - 48px); }
+
+/* Restore and Delete for good on a thumbnail of the trash: with the mouse when
+   pointing at it, on touch devices always, not in the selection mode (12.9) */
+.community-plus-tacts {
+  position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; display: flex; justify-content: space-between; pointer-events: none;
+}
+.community-plus-tact {
+  position: relative; width: 34px; height: 34px; display: inline-grid; place-items: center; padding: 0; cursor: pointer; pointer-events: auto;
+  border: none; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; box-shadow: 0 0 2px rgba(0, 0, 0, .4);
+}
+.community-plus-tact:hover { background: rgba(0, 0, 0, .85); }
+.community-plus-tact:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.community-plus-tact svg { width: 18px; height: 18px; }
+.community-plus-tact[data-tip]:hover::after, .community-plus-tact[data-tip]:focus-visible::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 0; white-space: nowrap;
+  background: #000; color: #fff; font: 12px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 4px 8px; border-radius: 4px; pointer-events: none;
+}
+.community-plus-tact-r[data-tip]:hover::after, .community-plus-tact-r[data-tip]:focus-visible::after { left: auto; right: 0; }
+html.community-plus-selecting .community-plus-tacts { display: none; }
+@media (hover: hover) {
+  .community-plus-tacts { opacity: 0; transition: opacity .12s; }
+  .community-plus-thumb:hover .community-plus-tacts, .community-plus-tacts:focus-within { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .community-plus-tacts { transition: none; } }
+
+/* large view of the trash (12.9): only looking and paging, with the same two actions */
+.community-plus-viewer {
+  position: fixed; inset: 0; z-index: 2400; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #0b0c0d; color: #e6e7e9; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: left;
+}
+.community-plus-vbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); }
+.community-plus-vcount { color: #9aa0a6; font-variant-numeric: tabular-nums; }
+.community-plus-vicons { display: flex; align-items: center; gap: 2px; }
+.community-plus-viewer .community-plus-sb { color: #e6e7e9; }
+.community-plus-viewer .community-plus-sb:last-child[data-tip]:hover::after { left: auto; right: 0; transform: none; }
+.community-plus-vstage { position: relative; display: grid; place-items: center; padding: 0 64px; min-height: 0; }
+.community-plus-vstage img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 2px; }
+.community-plus-vnav {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: none; padding: 0;
+  background: rgba(255, 255, 255, .08); color: #e6e7e9; cursor: pointer; display: grid; place-items: center;
+}
+.community-plus-vnav:hover:not(:disabled) { background: rgba(255, 255, 255, .16); }
+.community-plus-vnav:disabled { opacity: .25; cursor: default; }
+.community-plus-vnav:focus-visible { outline: 2px solid #5b9cff; outline-offset: 2px; }
+.community-plus-vprev { left: 12px; }
+.community-plus-vnext { right: 12px; }
+.community-plus-vinfo { padding: 12px 16px 20px; text-align: center; }
+.community-plus-vinfo h2 { margin: 0; font-size: 18px; font-weight: 600; color: #e6e7e9; }
+.community-plus-vinfo p { margin: 4px 0 0; color: #9aa0a6; }
+
+/* name menu (7.1) */
+.community-plus-menu-count {
+  display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 6px; border-radius: 9px; box-sizing: border-box;
+  background: rgba(127, 127, 127, .25); font-size: 12px; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums;
+}
+/* Modus: the skin hides the menu of the last entry; ours opens on hover, right below the whole
+   line "Hello Eve! Logout Profile", so that the mouse reaches it from the name, in the size of
+   that line; not while the bell of Like & Bravo is open */
+#menubar dl.community-plus-menu-dl { position: relative; }
+#menubar dl.community-plus-menu-dl:not(.community-plus-menu-byname):hover > dd.community-plus-menu-dd,
+#menubar dl.community-plus-menu-byname:has(.community-plus-menu-name:hover) > dd.community-plus-menu-dd,
+#menubar dl.community-plus-menu-byname:has(.community-plus-menu-name :focus-visible) > dd.community-plus-menu-dd,
+#menubar dl.community-plus-menu-dl > dd.community-plus-menu-dd:hover,
+#menubar dl.community-plus-menu-dl > dd.community-plus-menu-dd:focus-within { display: block !important; z-index: 20; }
+/* the name reaches down to the menu, so that the pointer does not cross a gap */
+.community-plus-menu-name { display: inline-block; padding-bottom: 10px; margin-bottom: -10px; }
+#menubar dl.community-plus-menu-dl:has([aria-expanded="true"]) > dd.community-plus-menu-dd { display: none !important; }
+#menubar dl.community-plus-menu-dl > dd.community-plus-menu-dd { top: 100%; left: 0; right: 0; max-width: none; box-sizing: border-box; }
+#menubar dl.community-plus-menu-dl > dd.community-plus-menu-dd a { font-size: inherit; }
+.community-plus-menu-dd { text-align: left; }
+.community-plus-menu-dd ul { margin: 0; padding: 0; list-style: none; }
+.community-plus-menu-dd li { white-space: nowrap; }
+
+/* album picker and member picker: small window below the icon (12.4, 12.7) */
+.community-plus-picker { padding: 0; gap: 0; display: flex; flex-direction: column; overflow: hidden; z-index: 1950; }
+.community-plus-picker button { font: inherit; color: inherit; }
+.community-plus-psearch { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--cp-line); }
+.community-plus-psearch svg { width: 18px; height: 18px; color: var(--cp-muted); flex: none; }
+.community-plus-picker .community-plus-psearch input { flex: 1; min-width: 0; border: none; padding: 0; background: transparent; }
+.community-plus-picker .community-plus-psearch input:focus { outline: none; }
+.community-plus-plist { overflow-y: auto; padding: 4px; flex: 1; min-height: 0; }
+.community-plus-phead { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--cp-muted); padding: 8px 8px 4px; }
+.community-plus-pempty { padding: 12px; color: var(--cp-muted); }
+.community-plus-trow { display: flex; align-items: center; padding-left: calc(var(--cp-d) * 18px); }
+.community-plus-chev, .community-plus-chev-sp { width: 22px; height: 34px; flex: none; display: grid; place-items: center; background: none; border: none; color: var(--cp-muted); cursor: pointer; padding: 0; }
+.community-plus-chev svg { width: 14px; height: 14px; transition: transform .15s; }
+.community-plus-chev[aria-expanded="true"] svg { transform: rotate(90deg); }
+.community-plus-pick { flex: 1; min-width: 0; width: 100%; display: flex; align-items: center; gap: 10px; background: none; border: none; border-radius: 6px; padding: 5px 8px; cursor: pointer; text-align: left; }
+.community-plus-pick:hover, .community-plus-pick:focus-visible, .community-plus-chev:focus-visible { background: var(--cp-line); outline: none; }
+.community-plus-pick.community-plus-grey { color: var(--cp-muted); }
+.community-plus-pthumb { width: 28px; height: 28px; border-radius: 4px; flex: none; background: var(--cp-line) center / cover no-repeat; }
+.community-plus-pthumb.community-plus-grey { opacity: .35; }
+.community-plus-pthumb-empty { display: grid; place-items: center; background: transparent; border: 1px dashed var(--cp-muted); box-sizing: border-box; color: var(--cp-muted); }
+.community-plus-pthumb-empty svg { width: 18px; height: 18px; }
+.community-plus-pname { display: grid; min-width: 0; }
+.community-plus-pname > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-plus-ppath { font-size: 12px; color: var(--cp-muted); }
+
+/* questions before partial actions and before deleting for good */
+.community-plus-ask { max-width: 480px; padding: 18px 20px; display: grid; gap: 12px; }
+.community-plus-ask h2 { margin: 0; font-size: 17px; font-weight: 600; color: var(--cp-fg); }
+.community-plus-ask p { margin: 0; color: var(--cp-muted); }
+.community-plus-ask-btns { display: flex; justify-content: flex-end; gap: 8px; }
+.community-plus-btn-plain { background: var(--cp-bg-2); border: 1px solid var(--cp-line); border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+.community-plus-btn-danger { background: var(--cp-danger); border-color: var(--cp-danger); }
+.community-plus-toast-text { max-width: 60ch; }

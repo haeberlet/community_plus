@@ -118,7 +118,7 @@ function community_plus_ws_images_upload($params, &$service)
     return new PwgError(404, 'Invalid album');
   }
   $role = community_plus_current_role($cat_id);
-  if (in_array($cat_id, community_plus_trash_albums()) or !community_plus_can('upload', $role))
+  if ($cat_id == community_plus_storage_album() or !community_plus_can('upload', $role))
   {
     return new PwgError(403, 'Access denied');
   }

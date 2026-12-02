@@ -132,13 +132,13 @@ function community_plus_user_subjects($user_id, $group_ids, $is_member)
 /**
  * Effective role of a user at an album: the highest role over the album and
  * its parents, over all subjects of the user (KONZEPT.md 5.1). No denials,
- * no interrupted inheritance. Trash albums inherit nothing and give no
- * rights (7.2).
+ * no interrupted inheritance. The storage album of photos without album
+ * and of deleted photos inherits nothing and gives no rights (7.8).
  *
  * @param int[] $chain album ids, top album first, the album itself last
  * @param array $acl cat_id => (subject_key => role)
  * @param string[] $subjects
- * @param bool $is_trash
+ * @param bool $is_trash the storage album (7.8)
  * @return array 'role' and 'source' (album of the deciding entry, nearest one on a tie, or null)
  */
 function community_plus_effective_role($chain, $acl, $subjects, $is_trash=false)
@@ -560,13 +560,13 @@ function community_plus_home_album_action($conf, $is_member, $has_row, $album_ex
  * without photos from non-admins by putting it on the list of forbidden
  * albums. Albums that are forbidden for real (private without grant, locked)
  * stay forbidden. Of the others, those with a role of the user, also
- * inherited, are shown again. Trash albums never.
+ * inherited, are shown again. The storage album never (7.8).
  *
  * @param int[] $forbidden all forbidden albums of the user
  * @param int[] $really_forbidden albums forbidden by the permissions alone
  * @param array $uppercats cat_id => array of album ids, top first (for the candidates)
  * @param int[] $role_albums albums with an entry for one of the subjects of the user
- * @param int[] $trash trash albums
+ * @param int[] $trash the storage album (7.8)
  * @return int[] albums to remove from the forbidden list
  */
 function community_plus_visible_empty_albums($forbidden, $really_forbidden, $uppercats, $role_albums, $trash)
@@ -688,4 +688,210 @@ function community_plus_duplicate_decision($in_album, $is_own, $role)
 function community_plus_valid_upload_id($id)
 {
   return is_string($id) and 1 === preg_match('/^[a-z0-9]{16,40}$/', $id);
+}
+
+/**
+ * What a member may do with a photo (KONZEPT.md 5.2, 7.3, 7.4):
+ * - "remove" from the current album and "move" out of it need "delete"
+ *   there: own contributions with "contribute", others with "manage";
+ * - "delete" (from all albums into the trash) only own contributions,
+ *   admins every photo, also outside an album;
+ * - "transfer" for the contributor and admins (5.3).
+ *
+ * @param bool $is_own the member is the contributor ("Beitrag von")
+ * @param int $role role at the current album (0 outside an album)
+ * @param bool $is_admin
+ * @param bool $in_album the page shows an album and the photo lies in it
+ * @return array 'remove', 'move', 'delete', 'transfer' (bool each)
+ */
+function community_plus_photo_actions($is_own, $role, $is_admin, $in_album)
+{
+  // "&&", not "and": the assignment would bind first
+  $remove = ($in_album && community_plus_can($is_own ? 'delete_own' : 'delete_others', $role));
+  return array(
+    'remove' => (bool)$remove,
+    'move' => (bool)$remove,
+    'delete' => ($is_own or $is_admin),
+    'transfer' => ($is_own or $is_admin),
+    );
+}
+
+/**
+ * Whether a photo may be added to an album (KONZEPT.md 5.4): own
+ * contributions with "contribute" at the target, others with "manage".
+ *
+ * @param bool $is_own
+ * @param int $role role at the target album
+ * @return bool
+ */
+function community_plus_can_add_to($is_own, $role)
+{
+  return community_plus_can($is_own ? 'add_own' : 'add_others', $role);
+}
+
+/**
+ * Albums "Delete" takes a photo out of (KONZEPT.md 7.4): those the user sees
+ * and has at least "contribute" in; admins all albums, also private ones
+ * without access. Never the storage album, never the physical album of a
+ * synchronised photo (the core cannot break that link).
+ *
+ * @param int[] $photo_albums albums of the photo
+ * @param array $roles cat_id => role of the user (only albums he sees)
+ * @param bool $is_admin
+ * @param int $storage storage album (7.8), 0 if none
+ * @param int $physical storage_category_id of the photo, 0 if none
+ * @return array 'scope' (int[]: taken out), 'stay' (int[]: copies that stay)
+ */
+function community_plus_delete_scope($photo_albums, $roles, $is_admin, $storage, $physical)
+{
+  $scope = array();
+  $stay = array();
+  foreach (array_unique(array_map('intval', $photo_albums)) as $cat_id)
+  {
+    if ($cat_id == (int)$storage)
+    {
+      continue;
+    }
+    $reach = ($is_admin or (isset($roles[$cat_id]) and community_plus_can('delete_own', $roles[$cat_id])));
+    if ($reach and $cat_id != (int)$physical)
+    {
+      $scope[] = $cat_id;
+    }
+    else
+    {
+      $stay[] = $cat_id;
+    }
+  }
+  sort($scope);
+  sort($stay);
+  return array('scope' => $scope, 'stay' => $stay);
+}
+
+/**
+ * Whether a photo belongs to "Meine Fotos" of a user (KONZEPT.md 7.2): an
+ * own contribution that lies in an album he sees and has at least
+ * "contribute" in, or in no album and in no trash.
+ *
+ * @param bool $is_own
+ * @param int[] $photo_albums albums of the photo without the storage album
+ * @param array $roles cat_id => role of the user (only albums he sees)
+ * @param bool $in_trash the photo is in any trash
+ * @return bool
+ */
+function community_plus_in_my_photos($is_own, $photo_albums, $roles, $in_trash)
+{
+  if (!$is_own)
+  {
+    return false;
+  }
+  if (empty($photo_albums))
+  {
+    return !$in_trash;
+  }
+  foreach ($photo_albums as $cat_id)
+  {
+    if (isset($roles[(int)$cat_id]) and community_plus_can('add_own', $roles[(int)$cat_id]))
+    {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether a photo hangs at the storage album (KONZEPT.md 7.8): exactly when
+ * it lies in no other album, whether it is in a trash or not.
+ *
+ * @param int[] $photo_albums albums of the photo without the storage album
+ * @return bool
+ */
+function community_plus_needs_storage($photo_albums)
+{
+  return empty($photo_albums);
+}
+
+/**
+ * Where "Restore" puts a photo back (KONZEPT.md 7.5): into every remembered
+ * album that still exists and in which the user still has a role.
+ *
+ * @param int[] $remembered albums of the trash entry
+ * @param int[] $existing albums that still exist
+ * @param array $roles cat_id => role of the user
+ * @return array 'back' (int[]), 'gone' (int[]: album deleted), 'norole' (int[])
+ */
+function community_plus_restore_targets($remembered, $existing, $roles)
+{
+  $existing = array_flip(array_map('intval', $existing));
+  $out = array('back' => array(), 'gone' => array(), 'norole' => array());
+  foreach (array_unique(array_map('intval', $remembered)) as $cat_id)
+  {
+    if (!isset($existing[$cat_id]))
+    {
+      $out['gone'][] = $cat_id;
+    }
+    elseif (!isset($roles[$cat_id]) or !community_plus_can('add_own', $roles[$cat_id]))
+    {
+      $out['norole'][] = $cat_id;
+    }
+    else
+    {
+      $out['back'][] = $cat_id;
+    }
+  }
+  return $out;
+}
+
+/**
+ * Days a photo still stays in the trash (KONZEPT.md 7.5).
+ *
+ * @param int $deleted_on timestamp of the deletion
+ * @param int $now timestamp
+ * @param int $days period of the settings
+ * @return int 0 means: due today
+ */
+function community_plus_trash_days_left($deleted_on, $now, $days)
+{
+  $passed = (int)floor(($now - $deleted_on) / 86400);
+  return max(0, $days - $passed);
+}
+
+/**
+ * Whether a user sees a photo: it lies in at least one album he may open,
+ * and its privacy level is not above his (like the core).
+ *
+ * @param int[] $photo_albums albums of the photo
+ * @param int[] $forbidden albums forbidden for the user
+ * @param int $photo_level
+ * @param int $user_level
+ * @return bool
+ */
+function community_plus_sees_photo($photo_albums, $forbidden, $photo_level, $user_level)
+{
+  if ((int)$photo_level > (int)$user_level)
+  {
+    return false;
+  }
+  return count(array_diff(array_map('intval', $photo_albums), array_map('intval', $forbidden))) > 0;
+}
+
+/**
+ * List of the last target albums (KONZEPT.md 12.4): the new one first, no
+ * repetitions, at most $max entries.
+ *
+ * @param int[] $recent
+ * @param int $cat_id
+ * @param int $max
+ * @return int[]
+ */
+function community_plus_push_recent($recent, $cat_id, $max=5)
+{
+  $list = array((int)$cat_id);
+  foreach ((array)$recent as $id)
+  {
+    if ((int)$id != (int)$cat_id and (int)$id > 0)
+    {
+      $list[] = (int)$id;
+    }
+  }
+  return array_slice($list, 0, $max);
 }

@@ -6,6 +6,7 @@ include_once(dirname(__FILE__) . '/include/functions_logic.inc.php');
 class community_plus_maintain extends PluginMaintain
 {
   private $tables;
+  private $old_tables;
 
   function __construct($plugin_id)
   {
@@ -17,8 +18,12 @@ class community_plus_maintain extends PluginMaintain
       'added' => $prefixeTable . 'community_plus_added',
       'user_album' => $prefixeTable . 'community_plus_user_album',
       'trash' => $prefixeTable . 'community_plus_trash',
-      'snapshot' => $prefixeTable . 'community_plus_album_snapshot',
+      'trash_album' => $prefixeTable . 'community_plus_trash_album',
       'checksum' => $prefixeTable . 'community_plus_checksum',
+      );
+    // tables of earlier versions, removed on update and uninstall
+    $this->old_tables = array(
+      'snapshot' => $prefixeTable . 'community_plus_album_snapshot',
       );
   }
 
@@ -56,43 +61,59 @@ CREATE TABLE IF NOT EXISTS `'.$this->tables['added'].'` (
 )
 ;');
 
-    // home album and trash of each user (7.1, 7.2)
+    // home album of each user (7.1)
     pwg_query('
 CREATE TABLE IF NOT EXISTS `'.$this->tables['user_album'].'` (
   `user_id` mediumint(8) unsigned NOT NULL,
   `home_cat_id` smallint(5) unsigned NOT NULL,
-  `trash_cat_id` smallint(5) unsigned default NULL,
   PRIMARY KEY (`user_id`),
   KEY `home_cat_id` (`home_cat_id`)
 )
 ;');
+    // up to 0.1.x: trash albums per user
+    if ($this->has_column($this->tables['user_album'], 'trash_cat_id'))
+    {
+      pwg_query('ALTER TABLE `'.$this->tables['user_album'].'` DROP COLUMN `trash_cat_id`;');
+    }
 
-    // one row per photo and trash (7.3)
+    // up to 0.1.x the trash was an album per user; its rows cannot be
+    // carried over (the photos stay in those albums)
+    if ($this->has_column($this->tables['trash'], 'trash_cat_id'))
+    {
+      pwg_query('DROP TABLE `'.$this->tables['trash'].'`;');
+    }
+
+    // one entry per photo and person who deleted it (7.5)
     pwg_query('
 CREATE TABLE IF NOT EXISTS `'.$this->tables['trash'].'` (
   `image_id` mediumint(8) unsigned NOT NULL,
-  `trash_cat_id` smallint(5) unsigned NOT NULL,
-  `from_cat_id` smallint(5) unsigned NOT NULL,
-  `from_rank` mediumint(8) unsigned default NULL,
-  `added` enum(\'true\',\'false\') NOT NULL default \'false\',
-  `name` varchar(255) default NULL,
-  `comment` text,
+  `user_id` mediumint(8) unsigned NOT NULL,
   `deleted_on` datetime NOT NULL,
-  PRIMARY KEY (`image_id`, `trash_cat_id`),
-  KEY `trash_cat_id` (`trash_cat_id`)
+  PRIMARY KEY (`image_id`, `user_id`),
+  KEY `user_id` (`user_id`)
 )
 ;');
 
-    // snapshot of a deleted album, kept while a trash row points to it (7.4)
+    // the albums a deleted photo was taken out of: place, way of lying and
+    // caption, and the name of the album for the label in the trash (7.4)
     pwg_query('
-CREATE TABLE IF NOT EXISTS `'.$this->tables['snapshot'].'` (
+CREATE TABLE IF NOT EXISTS `'.$this->tables['trash_album'].'` (
+  `image_id` mediumint(8) unsigned NOT NULL,
+  `user_id` mediumint(8) unsigned NOT NULL,
   `cat_id` smallint(5) unsigned NOT NULL,
-  `data` mediumtext NOT NULL,
-  `deleted_by` mediumint(8) unsigned NOT NULL,
-  `deleted_on` datetime NOT NULL,
-  PRIMARY KEY (`cat_id`)
+  `cat_name` varchar(255) NOT NULL default \'\',
+  `rank` mediumint(8) unsigned default NULL,
+  `added` enum(\'true\',\'false\') NOT NULL default \'false\',
+  `name` varchar(255) default NULL,
+  `comment` text,
+  PRIMARY KEY (`image_id`, `user_id`, `cat_id`)
 )
 ;');
+
+    foreach ($this->old_tables as $table)
+    {
+      pwg_query('DROP TABLE IF EXISTS `'.$table.'`;');
+    }
 
     // checksum of the original file of an upload, before any conversion (6)
     pwg_query('
@@ -127,14 +148,30 @@ CREATE TABLE IF NOT EXISTS `'.$this->tables['checksum'].'` (
 
   /**
    * Removes the tables and the configuration. Albums, photos and their core
-   * permissions stay as they are.
+   * permissions stay as they are, the storage album too (7.8): photos
+   * without album then show up as orphans in the batch manager.
    */
   function uninstall()
   {
-    foreach ($this->tables as $table)
+    foreach (array_merge($this->tables, $this->old_tables) as $table)
     {
       pwg_query('DROP TABLE IF EXISTS `'.$table.'`;');
     }
-    conf_delete_param('community_plus');
+    conf_delete_param(array('community_plus', 'community_plus_storage', 'community_plus_trash_checked'));
+  }
+
+  /**
+   * @param string $table
+   * @param string $column
+   * @return bool false also when the table does not exist
+   */
+  private function has_column($table, $column)
+  {
+    $tables = pwg_query('SHOW TABLES LIKE \''.$table.'\';');
+    if (0 == pwg_db_num_rows($tables))
+    {
+      return false;
+    }
+    return pwg_db_num_rows(pwg_query('SHOW COLUMNS FROM `'.$table.'` LIKE \''.$column.'\';')) > 0;
   }
 }

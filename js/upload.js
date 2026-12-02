@@ -123,6 +123,8 @@
     if (busy) { return; }
     files = Array.prototype.slice.call(files);
     if (!files.length) { return; }
+    // a new upload closes the message of the last action
+    Array.prototype.forEach.call(document.querySelectorAll('.community-plus-toast'), function (x) { x.remove(); });
     files.sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }); });
 
     busy = true;
@@ -227,7 +229,6 @@
       if (b.getAttribute('data-cp') === 'view' && found[0]) { found[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); }
       if (b.getAttribute('data-cp') === 'close') { toast.remove(); }
     });
-    if (!s.skipped.length) { setTimeout(function () { toast.remove(); }, 8000); }
   }
 
   // --- start ------------------------------------------------------------------
@@ -256,12 +257,17 @@
     input.addEventListener('change', function () { start(input.files); input.value = ''; });
     btn.addEventListener('click', function (e) { e.preventDefault(); if (!busy) { input.click(); } });
 
-    var depth = 0;
-    function hasFiles(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0; }
+    // only files from outside the browser page: Chrome also reports "Files"
+    // when a photo of the page itself is dragged (NOTES.md P12)
+    var depth = 0, inside = false;
+    document.addEventListener('dragstart', function () { inside = true; });
+    document.addEventListener('dragend', function () { inside = false; });
+    function hasFiles(e) { return !inside && e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0; }
     document.addEventListener('dragenter', function (e) { if (hasFiles(e) && !busy) { depth++; dropOverlay(true); } });
     document.addEventListener('dragleave', function (e) { if (hasFiles(e)) { depth = Math.max(0, depth - 1); if (!depth) { dropOverlay(false); } } });
     document.addEventListener('dragover', function (e) { if (hasFiles(e)) { e.preventDefault(); } });
     document.addEventListener('drop', function (e) {
+      if (inside) { inside = false; return; }
       if (!hasFiles(e)) { return; }
       e.preventDefault();
       depth = 0;

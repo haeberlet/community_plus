@@ -3,6 +3,7 @@ defined('PHPWG_ROOT_PATH') or die('Hacking attempt!');
 
 include_once(COMMUNITY_PLUS_PATH . 'include/albums.inc.php');
 include_once(COMMUNITY_PLUS_PATH . 'include/upload.inc.php');
+include_once(COMMUNITY_PLUS_PATH . 'include/ws_photos.inc.php');
 
 /**
  * Event handler: registers the web service methods of the plugin.
@@ -40,11 +41,11 @@ function community_plus_ws_add_methods($arr)
     'communityPlus.albums.create',
     'community_plus_ws_albums_create',
     array(
-      'parent_id' => array('type' => WS_TYPE_ID),
+      'parent_id' => array('type' => WS_TYPE_INT | WS_TYPE_POSITIVE, 'info' => '0 for an album on the home page'),
       'name' => array(),
       'pwg_token' => array(),
       ),
-    'Creates a sub-album; the current user becomes its owner. Needs at least the role "contribute" at the parent album.',
+    'Creates a sub-album; the current user becomes its owner. Needs at least the role "contribute" at the parent album; an album on the home page only for admins.',
     null,
     array('post_only' => true)
     );
@@ -64,6 +65,8 @@ function community_plus_ws_add_methods($arr)
     null,
     array('post_only' => true)
     );
+
+  community_plus_ws_photo_methods($service);
 }
 
 /**
@@ -87,11 +90,19 @@ function community_plus_ws_albums_create($params, &$service)
   }
 
   $parent_id = (int)$params['parent_id'];
-  if (empty(community_plus_albums(array($parent_id))))
+  if (0 == $parent_id)
+  {
+    // an album on the home page (12.12)
+    if (!is_admin())
+    {
+      return new PwgError(403, 'Access denied');
+    }
+  }
+  elseif (empty(community_plus_albums(array($parent_id))))
   {
     return new PwgError(404, 'Invalid album');
   }
-  if (in_array($parent_id, community_plus_trash_albums())
+  elseif ($parent_id == community_plus_storage_album()
     or !community_plus_can('create_subalbum', community_plus_current_role($parent_id)))
   {
     return new PwgError(403, 'Access denied');
@@ -133,7 +144,7 @@ function community_plus_ws_rights_album($cat_id)
   {
     return new PwgError(404, 'Invalid album');
   }
-  if (in_array((int)$cat_id, community_plus_trash_albums()))
+  if ((int)$cat_id == community_plus_storage_album())
   {
     return new PwgError(403, 'Access denied');
   }

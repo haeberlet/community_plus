@@ -1,7 +1,8 @@
 /*
  * Community Plus: rights dialog of an album (KONZEPT.md 12.8).
- * Pattern of the share dialog of Google Drive: a search field to add members
- * and groups, one line per entry with its role, inherited entries below.
+ * Pattern of the share dialog of Google Drive: a field to add members and
+ * groups that opens the whole list on a click and filters it while typing,
+ * one line per entry with its role, inherited entries below.
  * Every change is saved at once; "Done" only closes.
  */
 (function () {
@@ -70,7 +71,10 @@
       root.className = 'community-plus-dlg-bg' + (isDark() ? ' community-plus-dark' : '');
       root.innerHTML = '<div class="community-plus-dlg" role="dialog" aria-modal="true" aria-labelledby="communityPlusRightsTitle">'
         + '<div class="community-plus-dh"><h2 id="communityPlusRightsTitle"></h2><button type="button" class="community-plus-ib" data-cp="close" aria-label="' + esc(t('close')) + '">' + svg(I.close, 20) + '</button></div>'
-        + '<div class="community-plus-db"><div class="community-plus-add">' + svg(I.search) + '<input type="text" autocomplete="off" placeholder="' + esc(t('search')) + '" aria-label="' + esc(t('search')) + '"><div class="community-plus-sugg" hidden></div></div>'
+        + '<div class="community-plus-db"><div class="community-plus-add">' + svg(I.search)
+        + '<input type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="communityPlusRightsList" placeholder="' + esc(t('search')) + '" aria-label="' + esc(t('search')) + '">'
+        + '<button type="button" class="community-plus-combo" data-cp="list" tabindex="-1" aria-label="' + esc(t('showList')) + '">' + svg(I.chev, 16) + '</button>'
+        + '<div class="community-plus-sugg" id="communityPlusRightsList" role="listbox" hidden></div></div>'
         + '<div class="community-plus-direct"></div><div class="community-plus-inherited"></div></div>'
         + '<div class="community-plus-df"><span class="community-plus-saved">✓ ' + esc(t('saved')) + '</span><button type="button" class="community-plus-btn" data-cp="close">' + esc(t('done')) + '</button></div>'
         + '</div><div class="community-plus-menu" role="menu" hidden></div>';
@@ -146,20 +150,33 @@
 
   // --- adding -----------------------------------------------------------------
 
+  // the whole list without typing (like "Hand over", 12.7): "All members",
+  // then groups, then members, each alphabetically; typing filters it
   function suggest() {
-    var q = root.querySelector('input').value.trim().toLowerCase(), box = root.querySelector('.community-plus-sugg');
-    if (!q) { box.hidden = true; return; }
-    var list = data.candidates.filter(function (c) { return c.name.toLowerCase().indexOf(q) >= 0; }).slice(0, 8);
+    var input = root.querySelector('input'), q = input.value.trim().toLowerCase(), box = root.querySelector('.community-plus-sugg');
+    var list = sorted(data.candidates.filter(function (c) { return !q || c.name.toLowerCase().indexOf(q) >= 0; }));
+    var last = null;
     hl = 0;
     box.innerHTML = list.length ? list.map(function (c) {
       var why = c.there ? t('already') : c.start_role === null ? t('hasOwner') : c.inherited ? t('hasFromAbove', cfg.roles[c.inherited].name) : '';
       var extra = c.type === 'all' ? ' · ' + t('everyMember') : c.type === 'group' ? ' · ' + t('members', c.count) : '';
-      return '<button type="button" data-add="' + esc(c.subject) + '"' + (c.there || c.start_role === null ? ' disabled' : '') + '>'
+      var heading = '';
+      if (c.type !== last && c.type !== 'all') { heading = '<div class="community-plus-sh">' + esc(t(c.type === 'group' ? 'groups' : 'people')) + '</div>'; }
+      last = c.type;
+      return heading + '<button type="button" role="option" data-add="' + esc(c.subject) + '"' + (c.there || c.start_role === null ? ' disabled' : '') + '>'
         + svg(c.type === 'user' ? I.user : I.group) + '<span>' + esc(c.name + extra) + '</span>' + (why ? '<small>' + esc(why) + '</small>' : '') + '</button>';
     }).join('') : '<div class="community-plus-none">' + esc(t('noMatch')) + '</div>';
     var first = box.querySelector('button:not(:disabled)');
     if (first) { first.classList.add('hl'); }
     box.hidden = false;
+    box.scrollTop = 0;
+    input.setAttribute('aria-expanded', 'true');
+  }
+
+  function hideList() {
+    var box = root.querySelector('.community-plus-sugg');
+    box.hidden = true;
+    root.querySelector('input').setAttribute('aria-expanded', 'false');
   }
 
   function add(subject) {
@@ -167,7 +184,7 @@
     if (!c || c.there || c.start_role === null) { return; }
     var input = root.querySelector('input');
     input.value = '';
-    root.querySelector('.community-plus-sugg').hidden = true;
+    hideList();
     setRole(subject, c.start_role).then(function () {
       var row = root.querySelector('.community-plus-row[data-subject="' + subject + '"]');
       if (row) { row.classList.add('community-plus-new'); }
@@ -221,23 +238,32 @@
   function bind() {
     var input = root.querySelector('input');
     input.addEventListener('input', suggest);
+    input.addEventListener('click', function () { if (root.querySelector('.community-plus-sugg').hidden) { suggest(); } });
     input.addEventListener('keydown', function (e) {
-      var btns = Array.prototype.slice.call(root.querySelectorAll('.community-plus-sugg button:not(:disabled)'));
+      var box = root.querySelector('.community-plus-sugg');
+      if (e.key === 'ArrowDown' && box.hidden) { e.preventDefault(); suggest(); return; }
+      var btns = box.hidden ? [] : Array.prototype.slice.call(box.querySelectorAll('button:not(:disabled)'));
       if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && btns.length) {
         e.preventDefault();
         hl = (hl + (e.key === 'ArrowDown' ? 1 : btns.length - 1)) % btns.length;
         btns.forEach(function (b, i) { b.classList.toggle('hl', i === hl); });
+        btns[hl].scrollIntoView({ block: 'nearest' });
       }
       if (e.key === 'Enter' && btns[hl]) { e.preventDefault(); add(btns[hl].getAttribute('data-add')); }
-      if (e.key === 'Escape' && !root.querySelector('.community-plus-sugg').hidden) {
+      if (e.key === 'Escape' && !box.hidden) {
         e.stopPropagation();
-        root.querySelector('.community-plus-sugg').hidden = true;
+        hideList();
       }
     });
 
     root.addEventListener('click', function (e) {
       var el = e.target.closest('[data-cp="close"]');
       if (el || e.target === root) { return close(); }
+      if (e.target.closest('[data-cp="list"]')) {
+        if (root.querySelector('.community-plus-sugg').hidden) { suggest(); } else { hideList(); }
+        root.querySelector('input').focus();
+        return;
+      }
       el = e.target.closest('[data-add]');
       if (el && !el.disabled) { return add(el.getAttribute('data-add')); }
       el = e.target.closest('[data-role]');
@@ -249,7 +275,7 @@
         return setRole(subject, role);
       }
       if (!e.target.closest('.community-plus-menu')) { closeMenu(); }
-      if (!e.target.closest('.community-plus-add')) { root.querySelector('.community-plus-sugg').hidden = true; }
+      if (!e.target.closest('.community-plus-add')) { hideList(); }
     });
 
     root.querySelector('.community-plus-menu').addEventListener('keydown', function (e) {

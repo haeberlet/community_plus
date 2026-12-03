@@ -105,7 +105,29 @@
 - Batch manager: prefilter "Photos of deleted users".
 - With Like & Bravo: a photo in the own trash has no feedback in the bell; it
   comes back with the photo. An own photo in no album opens from the bell in
-  "My photos". Names in the bell lead to the home album of the member.
+  "My photos". Names in the bell lead to the home album of the member. A photo
+  in no album or only in a trash has no rating (no stars, no buttons).
+
+### Photo page and captions
+
+- In an album a photo was added to, the gallery shows its own title and
+  description there: thumbnails, photo page, title of the browser tab, and in
+  Bootstrap Darkroom the slideshow and the filmstrip. Elsewhere, e.g. in the
+  search, the photo keeps its own title.
+- Pencil, "Remove from album" and "Delete" in the toolbar of the photo page for
+  everybody with at least "contribute" in the album; what one may not do with
+  this photo is locked, with the reason as tooltip. The edit pencil of the core
+  gives way to it in albums; admins open the admin area from the side panel.
+- Side panel on the right (a sheet at the bottom on phones): title and
+  description in this album, author, date of capture (locked) and tags; only
+  existing tags, the field is missing when the gallery has none. Saved by
+  itself while typing, when leaving a field and when paging; stays open while
+  paging; Esc leaves the field, then the panel. "Contribution by" with "Hand
+  over to member".
+- Author and tags can be changed by whoever may edit the photo in an album it
+  was uploaded or moved to, and by the contributor when it lies only in albums
+  it was added to.
+- "Remove from album" and "Delete" show the next photo, with "Undo".
 
 ### Fixes
 

@@ -35,6 +35,10 @@ function community_plus_icon($name, $size=20)
     'chevron' => '<path d="M9 6l6 6-6 6"/>',
     'prev' => '<path d="M15 5l-7 7 7 7"/>',
     'next' => '<path d="M9 5l7 7-7 7"/>',
+    'edit' => '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    'x' => '<path d="M7 7l10 10M17 7L7 17"/>',
+    // gear with eight teeth (admin area)
+    'gear' => '<path d="M14.1 4.7L14.3 2.2L16.8 3.3L15.8 5.6L18.4 8.2L20.7 7.2L21.8 9.7L19.3 9.9L19.3 14.1L21.8 14.3L20.7 16.8L18.4 15.8L15.8 18.4L16.8 20.7L14.3 21.8L14.1 19.3L9.9 19.3L9.7 21.8L7.2 20.7L8.2 18.4L5.6 15.8L3.3 16.8L2.2 14.3L4.7 14.1L4.7 9.9L2.2 9.7L3.3 7.2L5.6 8.2L8.2 5.6L7.2 3.3L9.7 2.2L9.9 4.7Z"/><circle cx="12" cy="12" r="3"/>',
     );
   return '<svg class="community-plus-icon" viewBox="0 0 24 24" width="'.$size.'" height="'.$size.'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
     .$paths[$name].'</svg>';

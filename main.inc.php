@@ -66,6 +66,21 @@ add_event_handler('loc_end_section_init', 'community_plus_section_init',
 add_event_handler('loc_end_picture', 'community_plus_picture_albums',
   EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/sections.inc.php');
 
+// caption in the album (5.4): thumbnails (before RV Thumb Scroller, 55),
+// photo page, list of the theme for slideshow and filmstrip (after it, 50)
+add_event_handler('loc_end_index_thumbnails', 'community_plus_caption_thumbnails',
+  40, COMMUNITY_PLUS_PATH . 'include/captions.inc.php');
+add_event_handler('picture_pictures_data', 'community_plus_caption_picture',
+  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/captions.inc.php');
+add_event_handler('loc_end_index', 'community_plus_caption_theme_list',
+  60, COMMUNITY_PLUS_PATH . 'include/captions.inc.php');
+add_event_handler('loc_end_picture', 'community_plus_caption_theme_list',
+  60, COMMUNITY_PLUS_PATH . 'include/captions.inc.php');
+
+// photo page: pencil, remove, delete; side panel (12.6)
+add_event_handler('loc_end_picture', 'community_plus_picture_tools',
+  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/picture.inc.php');
+
 // entries in the name menu of the theme (7.1)
 add_event_handler('loc_begin_page_tail', 'community_plus_name_menu',
   EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/sections.inc.php');
@@ -77,6 +92,9 @@ add_event_handler('like_bravo_feedback_own_photos', 'community_plus_feedback_own
 add_event_handler('like_bravo_feedback_photo_urls', 'community_plus_feedback_photo_urls',
   EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/sections.inc.php');
 add_event_handler('like_bravo_home_albums', 'community_plus_feedback_home_albums',
+  EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/sections.inc.php');
+// Like & Bravo: photos only in the storage album have no rating (10)
+add_event_handler('like_bravo_mode_ignored_albums', 'community_plus_mode_ignored_albums',
   EVENT_HANDLER_PRIORITY_NEUTRAL, COMMUNITY_PLUS_PATH . 'include/sections.inc.php');
 
 // batch manager: prefilter "Photos of deleted users" (7.7)

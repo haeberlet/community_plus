@@ -4,6 +4,7 @@ defined('PHPWG_ROOT_PATH') or die('Hacking attempt!');
 include_once(COMMUNITY_PLUS_PATH . 'include/albums.inc.php');
 include_once(COMMUNITY_PLUS_PATH . 'include/upload.inc.php');
 include_once(COMMUNITY_PLUS_PATH . 'include/ws_photos.inc.php');
+include_once(COMMUNITY_PLUS_PATH . 'include/ws_picture.inc.php');
 
 /**
  * Event handler: registers the web service methods of the plugin.
@@ -67,6 +68,7 @@ function community_plus_ws_add_methods($arr)
     );
 
   community_plus_ws_photo_methods($service);
+  community_plus_ws_picture_methods($service);
 }
 
 /**

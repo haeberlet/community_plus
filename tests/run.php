@@ -479,6 +479,36 @@ check('recent albums: new first', array(9, 3, 4), community_plus_push_recent(arr
 check('recent albums: no repetition', array(4, 3, 9), community_plus_push_recent(array(3, 4, 9), 4));
 check('recent albums: at most five', array(1, 2, 3, 4, 5), community_plus_push_recent(array(2, 3, 4, 5, 6, 7), 1));
 
+
+// --- photo page: side panel (KONZEPT.md 5.4, 12.6) ---------------------------------
+check('own photo with contribute here and where it is placed: everything',
+  array('caption' => true, 'photo' => true), community_plus_edit_rights(true, CONTRIBUTE, array(CONTRIBUTE), false));
+check('own photo added to an album of someone else: caption there needs a role there',
+  array('caption' => false, 'photo' => true), community_plus_edit_rights(true, NONE, array(CONTRIBUTE), false));
+check('photo of others in my home album: only its caption here',
+  array('caption' => true, 'photo' => false), community_plus_edit_rights(false, OWNER, array(NONE), false));
+check('photo of others with contribute: nothing',
+  array('caption' => false, 'photo' => false), community_plus_edit_rights(false, CONTRIBUTE, array(CONTRIBUTE), false));
+check('photo of others with edit where it is placed: author and tags from any album',
+  array('caption' => false, 'photo' => true), community_plus_edit_rights(false, CONTRIBUTE, array(NONE, EDIT), false));
+check('own photo placed in no album: the contributor changes author and tags',
+  array('caption' => true, 'photo' => true), community_plus_edit_rights(true, CONTRIBUTE, array(), false));
+check('photo of others placed in no album: adding gives no rights',
+  array('caption' => true, 'photo' => false), community_plus_edit_rights(false, OWNER, array(), false));
+check('admins change everything', array('caption' => true, 'photo' => true), community_plus_edit_rights(false, NONE, array(), true));
+
+check('caption: bold and italic stay', 'Das <b>beste</b> <i>Foto</i>', community_plus_clean_caption(' Das <b>beste</b> <i>Foto</i> ', false));
+check('caption: no attributes', '<b>x</b>', community_plus_clean_caption('<b onmouseover="alert(1)">x</b>', false));
+check('caption: no scripts', 'alert(1)', community_plus_clean_caption('<script>alert(1)</script>', false));
+check('caption: no links', 'Seite', community_plus_clean_caption('<a href="javascript:x">Seite</a>', false));
+check('caption: a lone smaller sign stays', 'Preis < 5 Euro', community_plus_clean_caption('Preis < 5 Euro', false));
+check('caption: empty is null', null, community_plus_clean_caption("  \n ", false));
+check('caption: admins keep HTML', '<a href="x">y</a>', community_plus_clean_caption('<a href="x">y</a>', true));
+check('caption: limited length', 'abc', community_plus_clean_caption('abcdef', false, 3));
+check('caption: lines stay', "a\nb", community_plus_clean_caption("a\r\nb", false));
+check('author: one line, no tags', 'Anna Krüger', community_plus_clean_author("<b>Anna</b>\n  Krüger "));
+check('author: empty is null', null, community_plus_clean_author(' '));
+
 // ---------------------------------------------------------------------------------
 
 echo $checks . ' checks, ' . $failures . ' failures' . "\n";

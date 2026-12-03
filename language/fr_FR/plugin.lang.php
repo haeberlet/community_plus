@@ -256,3 +256,17 @@ $lang['They stay in "Deleted photos" for %d days.'] = 'Elles restent %d jours da
 $lang['Deleted photos stay in "Deleted photos" for %d days.'] = 'Les photos supprimées restent %d jours dans « Photos supprimées ».';
 $lang['The photo could not be deleted.'] = 'La photo n’a pas pu être supprimée.';
 $lang['The photos could not be deleted.'] = 'Les photos n’ont pas pu être supprimées.';
+
+// photo page (milestone 4b)
+$lang['Edit (photo)'] = 'Modifier';
+$lang['Title'] = 'Titre';
+$lang['Description'] = 'Description';
+$lang['Date of capture'] = 'Date de prise de vue';
+$lang['Add tag …'] = 'Ajouter un tag…';
+$lang['Remove tag %s'] = 'Retirer le tag %s';
+$lang['No matching tag. New tags are created by an admin.'] = 'Aucun tag correspondant. Les nouveaux tags sont créés par un administrateur.';
+$lang['Could not be saved.'] = 'Impossible d’enregistrer.';
+$lang['Contribution by %s'] = 'Contribution de %s';
+$lang['Open in the admin area'] = 'Ouvrir dans l’administration';
+$lang['You may not change the caption in this album.'] = 'Vous ne pouvez pas modifier la légende dans cet album.';
+$lang['Author and tags can be changed by whoever may edit the photo in an album it was uploaded or moved to.'] = 'L’auteur et les tags peuvent être modifiés par qui peut modifier la photo dans un album où elle a été téléversée ou déplacée.';

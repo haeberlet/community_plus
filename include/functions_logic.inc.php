@@ -895,3 +895,83 @@ function community_plus_push_recent($recent, $cat_id, $max=5)
   }
   return array_slice($list, 0, $max);
 }
+
+/**
+ * What a member may change in the side panel of the photo page (KONZEPT.md
+ * 5.4, 12.6):
+ * - "caption" (title and description) of the photo in the current album:
+ *   own contributions with "contribute" there, others with "edit";
+ * - "photo" (author and tags, valid everywhere): the same rights in an
+ *   album the photo is placed in (uploaded, moved, or there before Community
+ *   Plus), not one it was only added to; from any album. A photo placed
+ *   in no album (only added ones are left): its contributor (decided
+ *   2026-12-03);
+ * - admins everything. The date of capture never (EXIF).
+ *
+ * @param bool $is_own the member is the contributor
+ * @param int $role role at the current album
+ * @param int[] $placed_roles roles at the albums the photo is placed in,
+ *    empty when it is placed in none
+ * @param bool $is_admin
+ * @return array 'caption', 'photo' (bool each)
+ */
+function community_plus_edit_rights($is_own, $role, $placed_roles, $is_admin)
+{
+  if ($is_admin)
+  {
+    return array('caption' => true, 'photo' => true);
+  }
+  $task = $is_own ? 'edit_own' : 'edit_others';
+  $photo = ($is_own and empty($placed_roles));
+  foreach ((array)$placed_roles as $placed)
+  {
+    if (community_plus_can($task, $placed))
+    {
+      $photo = true;
+      break;
+    }
+  }
+  return array('caption' => community_plus_can($task, $role), 'photo' => $photo);
+}
+
+/**
+ * Title or description typed by a member. The themes show them as HTML,
+ * like the core; members keep only bold and italic without attributes, as
+ * the core allows them through its web service, admins anything when the
+ * gallery allows HTML in descriptions.
+ *
+ * @param string $text
+ * @param bool $allow_html
+ * @param int $max maximum length in characters, 0 for none
+ * @return string|null null when empty
+ */
+function community_plus_clean_caption($text, $allow_html, $max=0)
+{
+  $text = trim(str_replace("\r\n", "\n", (string)$text));
+  if (!$allow_html)
+  {
+    $text = strip_tags($text, '<b><strong><em><i>');
+    $text = preg_replace('#<(/?)(b|strong|em|i)\b[^>]*>#i', '<$1$2>', $text);
+  }
+  if ($max > 0 and mb_strlen($text, 'UTF-8') > $max)
+  {
+    $text = rtrim(mb_substr($text, 0, $max, 'UTF-8'));
+  }
+  return '' === $text ? null : $text;
+}
+
+/**
+ * Author typed by a member: plain text on one line.
+ *
+ * @param string $text
+ * @return string|null null when empty
+ */
+function community_plus_clean_author($text)
+{
+  $text = trim(preg_replace('/\s+/u', ' ', strip_tags((string)$text)));
+  if (mb_strlen($text, 'UTF-8') > 255)
+  {
+    $text = rtrim(mb_substr($text, 0, 255, 'UTF-8'));
+  }
+  return '' === $text ? null : $text;
+}

@@ -419,3 +419,64 @@ html.community-plus-selecting .community-plus-tacts { display: none; }
 .community-plus-btn-plain { background: var(--cp-bg-2); border: 1px solid var(--cp-line); border-radius: 6px; padding: 7px 14px; cursor: pointer; }
 .community-plus-btn-danger { background: var(--cp-danger); border-color: var(--cp-danger); }
 .community-plus-toast-text { max-width: 60ch; }
+
+/* photo page (12.6): locked buttons in the toolbar, side panel on the right;
+   the page makes room for it, the theme moves together */
+.community-plus-tb-off { opacity: .35; cursor: default !important; }
+.community-plus-tb[aria-pressed="true"] { color: #2f6fdb !important; }
+html.community-plus-editing body { margin-right: 360px !important; }
+/* the bell of Like & Bravo sits fixed at the top right: it moves with the page */
+html.community-plus-editing .lb-bell-fixed { transform: translateX(-360px); }
+.community-plus-panel {
+  --cp-bg: #ffffff; --cp-bg-2: #f3f4f6; --cp-field: #ffffff; --cp-line: #d6d9dd; --cp-fg: #1f2328; --cp-muted: #656d76;
+  --cp-accent: #2f6fdb; --cp-ok: #1a7f37; --cp-danger: #c4342d;
+  position: fixed; top: 0; right: 0; bottom: 0; width: 360px; z-index: 1900; box-sizing: border-box;
+  display: flex; flex-direction: column;
+  background: var(--cp-bg); color: var(--cp-fg); border-left: 1px solid var(--cp-line); box-shadow: -8px 0 24px rgba(0, 0, 0, .12);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: left;
+}
+.community-plus-panel.community-plus-dark {
+  --cp-bg: #1b1d20; --cp-bg-2: #24272b; --cp-field: #121315; --cp-line: #33373c; --cp-fg: #e6e7e9; --cp-muted: #9aa0a6;
+  --cp-accent: #5b9cff; --cp-ok: #6fcf97; --cp-danger: #ff7b7b;
+}
+.community-plus-panel *, .community-plus-panel *::before, .community-plus-panel *::after { box-sizing: border-box; }
+.community-plus-panel button, .community-plus-panel input, .community-plus-panel textarea { font: inherit; color: inherit; }
+.community-plus-panel .community-plus-sb { color: var(--cp-fg); display: inline-flex !important; align-items: center; justify-content: center; text-decoration: none; }
+.community-plus-panel .community-plus-sb[data-tip]:hover::after, .community-plus-panel .community-plus-sb[data-tip]:focus-visible::after { left: auto; right: 0; transform: none; }
+.community-plus-ph { display: flex; align-items: center; gap: 4px; padding: 10px 8px 10px 18px; border-bottom: 1px solid var(--cp-line); }
+.community-plus-ph h2 { flex: 1; margin: 0; font-size: 16px; font-weight: 600; color: var(--cp-fg); }
+.community-plus-pb { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 18px; display: grid; gap: 14px; align-content: start; }
+.community-plus-field { display: grid; gap: 4px; margin: 0; font-weight: normal; }
+.community-plus-field > span { font-size: 12px; color: var(--cp-muted); }
+.community-plus-field input, .community-plus-field textarea {
+  width: 100%; background: var(--cp-field); color: var(--cp-fg); border: 1px solid var(--cp-line); border-radius: 6px; padding: 7px 9px; margin: 0;
+}
+.community-plus-field textarea { resize: vertical; min-height: 84px; }
+.community-plus-panel .community-plus-field input, .community-plus-panel .community-plus-field textarea, .community-plus-panel .community-plus-tagbox input { width: 100% !important; max-width: none !important; height: auto; }
+.community-plus-field input:focus, .community-plus-field textarea:focus { border-color: var(--cp-accent); outline: none; }
+.community-plus-field input[readonly], .community-plus-field textarea[readonly] { background: transparent; color: var(--cp-muted); cursor: default; resize: none; }
+.community-plus-field input[readonly]:focus, .community-plus-field textarea[readonly]:focus { border-color: var(--cp-line); }
+.community-plus-pline { border-top: 1px solid var(--cp-line); }
+.community-plus-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.community-plus-chips:empty { display: none; }
+.community-plus-nothing { color: var(--cp-muted); }
+.community-plus-chip { display: inline-flex; align-items: center; gap: 2px; background: var(--cp-bg-2); border: 1px solid var(--cp-line); border-radius: 14px; padding: 2px 10px; font-size: 13px; }
+.community-plus-chip:has(button) { padding-right: 3px; }
+.community-plus-chip button { width: 20px; height: 20px; display: grid; place-items: center; background: none; border: none; border-radius: 50%; padding: 0; cursor: pointer; color: var(--cp-muted); }
+.community-plus-chip button:hover { background: var(--cp-line); color: var(--cp-fg); }
+.community-plus-chip svg { width: 14px; height: 14px; }
+.community-plus-tagbox input { width: 100%; background: var(--cp-field); color: var(--cp-fg); border: 1px solid var(--cp-line); border-radius: 6px; padding: 7px 9px; }
+.community-plus-tagbox input:focus { border-color: var(--cp-accent); outline: none; }
+.community-plus-pf { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 18px; border-top: 1px solid var(--cp-line); color: var(--cp-muted); font-size: 13px; min-height: 48px; }
+.community-plus-by { display: inline-flex; align-items: center; gap: 4px; }
+.community-plus-panel .community-plus-small { width: 30px; height: 30px; }
+.community-plus-panel .community-plus-small svg { width: 18px; height: 18px; }
+.community-plus-panel .community-plus-tipup[data-tip]:hover::after, .community-plus-panel .community-plus-tipup[data-tip]:focus-visible::after { top: auto; bottom: calc(100% + 6px); left: 0; right: auto; }
+.community-plus-panel .community-plus-saved { white-space: nowrap; }
+.community-plus-saved.community-plus-failed { color: var(--cp-danger); }
+.community-plus-panel :focus-visible { outline: 2px solid var(--cp-accent); outline-offset: 2px; }
+@media (max-width: 820px) {
+  html.community-plus-editing body { margin-right: 0 !important; }
+  html.community-plus-editing .lb-bell-fixed { transform: none; }
+  .community-plus-panel { top: auto; left: 0; width: auto; max-height: 75vh; border-left: none; border-top: 1px solid var(--cp-line); border-radius: 12px 12px 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, .25); padding-bottom: env(safe-area-inset-bottom, 0px); }
+}

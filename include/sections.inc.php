@@ -375,6 +375,24 @@ SELECT i.id, i.file
 }
 
 /**
+ * Event handler (like_bravo_mode_ignored_albums): the storage album does not
+ * count for the rating mode of a photo; photos only there, i.e. in no album
+ * or in a trash, have no rating (KONZEPT.md 10, decided 2026-12-03).
+ *
+ * @param int[] $ids
+ * @return int[]
+ */
+function community_plus_mode_ignored_albums($ids)
+{
+  $storage = (int)community_plus_storage_album();
+  if ($storage)
+  {
+    $ids[] = $storage;
+  }
+  return $ids;
+}
+
+/**
  * Event handler (like_bravo_home_albums): the home albums of members, for
  * the links on their names; Like & Bravo checks that the visitor sees them.
  *

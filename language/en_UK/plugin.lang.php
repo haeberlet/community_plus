@@ -256,3 +256,17 @@ $lang['They stay in "Deleted photos" for %d days.'] = 'They stay in "Deleted pho
 $lang['Deleted photos stay in "Deleted photos" for %d days.'] = 'Deleted photos stay in "Deleted photos" for %d days.';
 $lang['The photo could not be deleted.'] = 'The photo could not be deleted.';
 $lang['The photos could not be deleted.'] = 'The photos could not be deleted.';
+
+// photo page (milestone 4b)
+$lang['Edit (photo)'] = 'Edit';
+$lang['Title'] = 'Title';
+$lang['Description'] = 'Description';
+$lang['Date of capture'] = 'Date of capture';
+$lang['Add tag …'] = 'Add tag …';
+$lang['Remove tag %s'] = 'Remove tag %s';
+$lang['No matching tag. New tags are created by an admin.'] = 'No matching tag. New tags are created by an admin.';
+$lang['Could not be saved.'] = 'Could not be saved.';
+$lang['Contribution by %s'] = 'Contribution by %s';
+$lang['Open in the admin area'] = 'Open in the admin area';
+$lang['You may not change the caption in this album.'] = 'You may not change the caption in this album.';
+$lang['Author and tags can be changed by whoever may edit the photo in an album it was uploaded or moved to.'] = 'Author and tags can be changed by whoever may edit the photo in an album it was uploaded or moved to.';

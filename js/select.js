@@ -465,90 +465,15 @@
   }
 
   function albumPicker(key, f, data) {
-    var byId = {}, kids = {}, exp = new Set(), memo = {};
-    data.albums.forEach(function (a) {
-      byId[a.id] = a;
-      (kids[a.parent] = kids[a.parent] || []).push(a);
-    });
     var start = candidates(key);
-
     function allowed(a) {
       if (cfg.context === 'album' && a.id === cfg.catId) { return []; }
       return start.filter(function (id) { return canAddTo(id, a); });
     }
-    function isTarget(a) {
-      if (!(a.id in memo)) { memo[a.id] = allowed(a).length > 0; }
-      return memo[a.id];
-    }
-    function anyBelow(a) { return (kids[a.id] || []).some(function (c) { return isTarget(c) || anyBelow(c); }); }
-    function shown(a) { return isTarget(a) || anyBelow(a); }
-    function ancestors(a) { var r = []; var p = byId[a.parent]; while (p) { r.unshift(p); p = byId[p.parent]; } return r; }
-    function pathOf(a) { return ancestors(a).map(function (x) { return x.name; }).join(' › '); }
-    function thumb(a, grey) {
-      var g = grey ? ' community-plus-grey' : '';
-      if (a.thumb) { return '<span class="community-plus-pthumb' + g + '" style="background-image:url(&quot;' + esc(a.thumb) + '&quot;)"></span>'; }
-      // an empty album shows the placeholder of section 11, others a plain square
-      return a.empty ? '<span class="community-plus-pthumb community-plus-pthumb-empty' + g + '">' + cfg.icons.emptyalbum + '</span>'
-        : '<span class="community-plus-pthumb' + g + '"></span>';
-    }
-    function pickBtn(a, withPath) {
-      return '<button type="button" class="community-plus-pick" data-pick="' + a.id + '">' + thumb(a)
-        + '<span class="community-plus-pname"><span>' + esc(a.name)
-        + (a.id === data.home ? ' <span class="community-plus-ppath">· ' + esc(t('yourAlbum')) + '</span>' : '') + '</span>'
-        + (withPath && a.parent ? '<span class="community-plus-ppath">' + esc(pathOf(a)) + '</span>' : '') + '</span></button>';
-    }
-    function recents() {
-      var ids = data.recent.slice();
-      if (data.home && ids.indexOf(data.home) < 0) { ids.push(data.home); }
-      return ids.map(function (id) { return byId[id]; }).filter(function (a) { return a && isTarget(a); }).slice(0, 5);
-    }
-    function tree(pid, depth) {
-      return (kids[pid] || []).filter(shown).map(function (a) {
-        var sub = (kids[a.id] || []).some(shown), open = exp.has(a.id);
-        var row = '<div class="community-plus-trow" style="--cp-d:' + depth + '">'
-          + (sub ? '<button type="button" class="community-plus-chev" data-chev="' + a.id + '" aria-expanded="' + open + '" aria-label="' + esc(t('expand') + ': ' + a.name) + '">' + cfg.icons.chevron + '</button>'
-            : '<span class="community-plus-chev-sp"></span>')
-          + (isTarget(a) ? pickBtn(a, false)
-            : '<button type="button" class="community-plus-pick community-plus-grey" data-chev="' + a.id + '">' + thumb(a, true) + '<span class="community-plus-pname"><span>' + esc(a.name) + '</span></span></button>')
-          + '</div>';
-        return row + (sub && open ? tree(a.id, depth + 1) : '');
-      }).join('');
-    }
-    function render() {
-      var q = f.input.value.trim().toLowerCase(), h = '';
-      if (q) {
-        var m = data.albums.filter(function (a) { return isTarget(a) && a.name.toLowerCase().indexOf(q) >= 0; });
-        h = m.length ? m.map(function (a) { return pickBtn(a, true); }).join('') : '<div class="community-plus-pempty">' + esc(t('noAlbum')) + '</div>';
-      } else {
-        var rec = recents(), tr = tree(0, 0);
-        if (rec.length) { h += '<div class="community-plus-phead">' + esc(t('recent')) + '</div>' + rec.map(function (a) { return pickBtn(a, true); }).join(''); }
-        h += tr ? '<div class="community-plus-phead">' + esc(t('allAlbums')) + '</div>' + tr : '<div class="community-plus-pempty">' + esc(t('noTarget')) + '</div>';
-      }
-      f.list.innerHTML = h;
-    }
-
-    recents().forEach(function (a) { ancestors(a).forEach(function (x) { exp.add(x.id); }); });
-    // a single album at the top is opened at once
-    var top = (kids[0] || []).filter(shown);
-    if (top.length === 1) { exp.add(top[0].id); }
-    render();
-    f.input.addEventListener('input', render);
-    f.list.addEventListener('click', function (e) {
-      var pk = e.target.closest('[data-pick]');
-      if (pk) {
-        var a = byId[parseInt(pk.getAttribute('data-pick'), 10)];
-        closePop();
-        runAlbumAction(key, a, allowed(a));
-        return;
-      }
-      var ch = e.target.closest('[data-chev]');
-      if (ch) {
-        var id = parseInt(ch.getAttribute('data-chev'), 10), isChev = ch.classList.contains('community-plus-chev');
-        if (exp.has(id)) { exp.delete(id); } else { exp.add(id); }
-        render();
-        var again = f.list.querySelector((isChev ? '.community-plus-chev' : '.community-plus-pick') + '[data-chev="' + id + '"]');
-        if (again) { again.focus(); }
-      }
+    window.communityPlusAlbumPicker({
+      input: f.input, list: f.list, data: data, text: cfg.text, icons: cfg.icons,
+      isTarget: function (a) { return allowed(a).length > 0; },
+      onPick: function (a) { closePop(); runAlbumAction(key, a, allowed(a)); }
     });
   }
 

@@ -23,6 +23,41 @@
   level.
 - Empty albums are shown to members with a role there, as a small list after the
   album tiles, and can be opened.
+- "Share" on the album page and the photo page copies the link to the album or to
+  the photo in the album. Without a permalink, only members who may edit the
+  album see it: a small window suggests a permalink from the album name
+  (converted while typing, a leading year moves to the end, a taken name gets the
+  parent album appended), creates it and copies the link. Old addresses keep
+  working. Without HTTPS the window shows the link to copy by hand.
+- "Edit album" (pencil in the toolbar, from "manage"): side panel with title,
+  description, album photo (chosen from the photos of the album and its
+  sub-albums), order of the photos (manual, date of capture, title, added to
+  the gallery) and permalink; saved by itself, old links keep working. Saving
+  an order also drops a sort chosen in the toolbar of the theme, so that the
+  new order shows.
+- "Arrange": a view with all photos of the album, also those on other pages of
+  the theme; drag photos with the mouse, select several with click and
+  shift-click, "To the beginning" and "To the end" (also on phones). Every
+  change is saved, with "Undo"; the order becomes manual.
+- "Move …" for owners: the album picker offers albums where one may create
+  sub-albums, not the album itself or below it; the top level for admins.
+  When inherited rights change or the album becomes private or locked, a
+  question names it first. The album comes last at its new place; "Undo"
+  restores place, order, visibility and access.
+- "Delete album …" for owners: a question names the sub-albums and how many
+  photos stay in other albums or will then lie only in "My photos" of their
+  contributors; no trash, no undo. Then the page goes to the parent album.
+- "View rights" for members without the symbol "Rights", with the same symbol:
+  a small window lists the own rights, then owners ("gives the rights"),
+  manage, edit and contribute, with the album an entry comes from; "Rights are
+  given here by an admin" when the album has no owner.
+- Groups show "you belong to it" in "Rights" and "View rights". With the new
+  setting "Members see who belongs to a group" (off by default; admins always
+  see them) groups can be opened to show their members, the own name first,
+  also in the list for adding.
+- The name of a home album is locked in the side panel; only admins change it.
+- Home albums and albums from directories on the server cannot be moved or
+  deleted from the gallery; albums that contain home albums cannot be deleted.
 
 ### Upload
 
@@ -128,6 +163,14 @@
   was uploaded or moved to, and by the contributor when it lies only in albums
   it was added to.
 - "Remove from album" and "Delete" show the next photo, with "Undo".
+- "Add to album" on every photo page a member sees, "Move to album" in an album
+  with at least "contribute", with the album picker of the selection mode;
+  moving shows the next photo. Both with "Open" and "Undo".
+- In an album a photo was added to, the side panel also shows title and
+  description of the original, with the album it lies in, when they differ;
+  "Use the original" takes them over for this album.
+- "Share" first in the toolbar of the photo page, also for guests when the
+  album has a permalink.
 
 ### Fixes
 

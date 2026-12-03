@@ -751,6 +751,11 @@ function community_plus_ws_undo($params, &$service)
       community_plus_undo_restore($action['back'], $action['entries'], $user['id']);
       break;
 
+    case 'album_move':
+      include_once(COMMUNITY_PLUS_PATH.'include/ws_album.inc.php');
+      community_plus_undo_album_move($action);
+      break;
+
     case 'transfer':
       foreach ($action['previous'] as $id => $previous)
       {

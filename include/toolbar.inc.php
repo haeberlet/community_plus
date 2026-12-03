@@ -36,7 +36,12 @@ function community_plus_icon($name, $size=20)
     'prev' => '<path d="M15 5l-7 7 7 7"/>',
     'next' => '<path d="M9 5l7 7-7 7"/>',
     'edit' => '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    // share: arrow up out of an open box
+    'share' => '<path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H6v10h12v-10h-2.5"/>',
     'x' => '<path d="M7 7l10 10M17 7L7 17"/>',
+    // arrange: to the beginning, to the end (12.12)
+    'toStart' => '<path d="M5 4h14M12 20V8M7 13l5-5 5 5"/>',
+    'toEnd' => '<path d="M5 20h14M12 4v12M7 11l5 5 5-5"/>',
     // gear with eight teeth (admin area)
     'gear' => '<path d="M14.1 4.7L14.3 2.2L16.8 3.3L15.8 5.6L18.4 8.2L20.7 7.2L21.8 9.7L19.3 9.9L19.3 14.1L21.8 14.3L20.7 16.8L18.4 15.8L15.8 18.4L16.8 20.7L14.3 21.8L14.1 19.3L9.9 19.3L9.7 21.8L7.2 20.7L8.2 18.4L5.6 15.8L3.3 16.8L2.2 14.3L4.7 14.1L4.7 9.9L2.2 9.7L3.3 7.2L5.6 8.2L8.2 5.6L7.2 3.3L9.7 2.2L9.9 4.7Z"/><circle cx="12" cy="12" r="3"/>',
     );
@@ -195,6 +200,24 @@ function community_plus_index_album_buttons($cat_id)
     $assets = true;
   }
 
+  if (community_plus_share_button($page['category'], $role))
+  {
+    $assets = true;
+  }
+
+  if (community_plus_can('edit_album', $role))
+  {
+    community_plus_edit_album_button($page['category'], $role);
+    $assets = true;
+  }
+
+  // "View rights" for members without the symbol "Rights" (14, question 17)
+  if (!community_plus_can('manage_rights', $role) and !is_a_guest() and 'generic' != $GLOBALS['user']['status'])
+  {
+    community_plus_info_button($cat_id, $role);
+    $assets = true;
+  }
+
   if (community_plus_can('manage_rights', $role))
   {
     $template->add_index_button(community_plus_toolbar_button('communityPlusRightsButton', 'rights', l10n('Rights')), BUTTONS_RANK_NEUTRAL);
@@ -208,6 +231,249 @@ function community_plus_index_album_buttons($cat_id)
   }
 
   return $assets;
+}
+
+/**
+ * "Share" (KONZEPT.md 8, 12.10): with a permalink for everyone who sees the
+ * album, without one for those who may edit the album; on the photo page
+ * the link to the photo in the album.
+ *
+ * @param array $category 'id', 'name', 'permalink' of the album
+ * @param int $role of the current user at the album
+ * @param array|null $image 'id', 'file' on the photo page
+ * @return bool whether the button was added
+ */
+function community_plus_share_button($category, $role, $image=null)
+{
+  global $template;
+
+  $can_create = community_plus_can('edit_album', $role);
+  if (empty($category['permalink']) and !$can_create)
+  {
+    return false;
+  }
+  $cat = array('id' => (int)$category['id'], 'name' => $category['name'], 'permalink' => $category['permalink']);
+  $link = null;
+  if (!empty($cat['permalink']))
+  {
+    $link = $image ? make_picture_url(array('image_id' => (int)$image['id'], 'image_file' => $image['file'], 'category' => $cat))
+      : make_index_url(array('category' => $cat));
+  }
+
+  $button = community_plus_toolbar_button('communityPlusShareButton', 'share', l10n('Share'));
+  if ($image)
+  {
+    $template->add_picture_button($button, BUTTONS_RANK_NEUTRAL);
+  }
+  else
+  {
+    $template->add_index_button($button, BUTTONS_RANK_NEUTRAL);
+  }
+  $template->func_combine_css(array(
+    'id' => 'community_plus_gallery',
+    'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/css/gallery.css',
+    ));
+  $template->func_combine_script(array(
+    'id' => 'community_plus_share',
+    'load' => 'footer',
+    'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/share.js',
+    ));
+  $template->block_footer_script(null, 'window.communityPlusShare = '.json_encode(array(
+    'ws' => get_root_url().'ws.php?format=json',
+    'token' => get_pwg_token(),
+    'catId' => $cat['id'],
+    'imageId' => $image ? (int)$image['id'] : 0,
+    'link' => $link,
+    'base' => community_plus_permalink_base($cat),
+    'text' => array(
+      'title' => l10n('Link for this album'),
+      'create' => l10n('Create and copy link'),
+      'copied' => l10n('Link copied'),
+      'created' => l10n('Link created and copied'),
+      'copyBy' => l10n('Copy the link:'),
+      'taken' => l10n('Already taken. Suggestion:'),
+      'digits' => l10n('Must not start with digits followed by "-".'),
+      'empty' => l10n('The name must not be empty.'),
+      'error' => l10n('The link could not be created.'),
+      'close' => l10n('Close'),
+      ),
+    )).';');
+  return true;
+}
+
+/**
+ * Address of an album up to its permalink, shortened: "…/index.php?/category/".
+ *
+ * @param array $category 'id', 'name'
+ * @return string
+ */
+function community_plus_permalink_base($category)
+{
+  $url = make_index_url(array('category' => array('id' => (int)$category['id'], 'name' => $category['name'], 'permalink' => 'communityplusmark')));
+  return preg_replace('#^(\./)?#', '…/', substr($url, 0, strpos($url, 'communityplusmark')));
+}
+
+/**
+ * "Edit album" (12.12): the pencil opens the side panel (js/album.js); in a
+ * flat list of sub-albums the photos cannot be arranged.
+ *
+ * @param array $category 'id', 'name', 'permalink'
+ * @param int $role
+ */
+function community_plus_edit_album_button($category, $role)
+{
+  global $page, $template;
+
+  $template->add_index_button(community_plus_toolbar_button('communityPlusEditAlbumButton', 'edit', l10n('Edit album')), BUTTONS_RANK_NEUTRAL);
+  $template->func_combine_script(array(
+    'id' => 'community_plus_album',
+    'load' => 'footer',
+    'require' => 'community_plus_share',
+    'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/album.js',
+    ));
+  if (empty($page['flat']))
+  {
+    $template->func_combine_script(array(
+      'id' => 'community_plus_arrange',
+      'load' => 'footer',
+      'require' => 'community_plus_album',
+      'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/arrange.js',
+      ));
+  }
+  $icons = array();
+  foreach (array('close', 'gear', 'emptyalbum', 'move', 'delete', 'chevron', 'search', 'toStart', 'toEnd') as $name)
+  {
+    $icons[$name] = community_plus_icon($name);
+  }
+  $template->block_footer_script(null, 'window.communityPlusAlbum = '.json_encode(array(
+    'ws' => get_root_url().'ws.php?format=json',
+    'token' => get_pwg_token(),
+    'catId' => (int)$category['id'],
+    'base' => community_plus_permalink_base($category),
+    'canArrange' => empty($page['flat']),
+    'icons' => $icons,
+    'text' => array(
+      'editAlbum' => l10n('Edit album'),
+      'homeName' => l10n('A personal album has the name of its member. Only an admin can change it.'),
+      'title' => l10n('Title'),
+      'description' => l10n('Description'),
+      'cover' => l10n('Album photo'),
+      'change' => l10n('Change'),
+      'coverFor' => l10n('Album photo for "%s"'),
+      'from' => l10n('From'),
+      'fromAll' => l10n('this album and its sub-albums'),
+      'fromThis' => l10n('only this album'),
+      'noPhotos' => l10n('There are no photos here yet.'),
+      'order' => l10n('Order of the photos'),
+      'order_manual' => l10n('Manual'),
+      'order_date_asc' => l10n('Date of capture, old → new'),
+      'order_date_desc' => l10n('Date of capture, new → old'),
+      'order_title' => l10n('Title, A → Z'),
+      'order_added' => l10n('Added to the gallery, new → old'),
+      'order_default' => l10n('As set for the gallery'),
+      'order_other' => l10n('Set by an admin'),
+      'arrange' => l10n('Arrange'),
+      'arrangeHint' => l10n('Drag the photos to where you want them'),
+      'selectedN' => l10n('%d selected'),
+      'clearSel' => l10n('Clear selection'),
+      'toStart' => l10n('To the beginning'),
+      'toEnd' => l10n('To the end'),
+      'done' => l10n('Done'),
+      'orderChanged' => l10n('Order changed'),
+      'permalink' => l10n('Permalink'),
+      'permOld' => l10n('Old links keep working when you change it.'),
+      'permNone' => l10n('No permalink yet.'),
+      'permRemove' => l10n('An empty field removes the permalink. Old links keep working.'),
+      'taken' => l10n('Already taken. Suggestion:'),
+      'digits' => l10n('Must not start with digits followed by "-".'),
+      'moveAlbum' => l10n('Move …'),
+      'deleteAlbum' => l10n('Delete album …'),
+      'adminArea' => l10n('Open in the admin area'),
+      'saved' => l10n('Saved'),
+      'notSaved' => l10n('Could not be saved.'),
+      'error' => l10n('The action could not be carried out.'),
+      'undo' => l10n('Undo'),
+      'close' => l10n('Close'),
+      'cancel' => l10n('Cancel'),
+      // move (12.12), with the texts of the album picker (12.4)
+      'moveTo' => l10n('Move "%s" to …'),
+      'searchAlbum' => l10n('Search album …'),
+      'recent' => l10n('Recent'),
+      'allAlbums' => l10n('All albums'),
+      'yourAlbum' => l10n('your album'),
+      'noAlbum' => l10n('No matching album'),
+      'noTarget' => l10n('There is no album you may move it to.'),
+      'expand' => l10n('Expand'),
+      'topLevel' => l10n('Top level'),
+      'moveRights' => l10n('The rights the album takes over from above change:'),
+      'group' => l10n('group'),
+      'you' => l10n('(you)'),
+      'movePrivate' => l10n('The album becomes private: only members an admin has given access to will see it.'),
+      'moveLocked' => l10n('The album will then lie in a locked album: only admins will see it.'),
+      'moveQuestion' => l10n('Move "%s" to "%s"?'),
+      'moveButton' => l10n('Move'),
+      'moved' => l10n('"%s" moved to "%s".'),
+      // delete (7.6)
+      'deleteQuestion' => l10n('Delete "%s"?'),
+      'deleteHomes' => l10n('This album contains the personal albums of members, so it cannot be deleted.'),
+      'deleteOnly' => l10n('The album will be deleted.'),
+      'deleteSub1' => l10n('The album and its sub-album will be deleted.'),
+      'deleteSubN' => l10n('The album and its %d sub-albums will be deleted.'),
+      'deleteEmpty' => l10n('It contains no photos.'),
+      'deleteElsewhere1' => l10n('1 photo stays in other albums.'),
+      'deleteElsewhereN' => l10n('%d photos stay in other albums.'),
+      'deleteLoose1' => l10n('1 photo will then lie only in "My photos" of its contributor.'),
+      'deleteLooseN' => l10n('%d photos will then lie only in "My photos" of their contributors.'),
+      'deleteFinal' => l10n('This cannot be undone.'),
+      'deleteButton' => l10n('Delete album'),
+      'deleted' => l10n('"%s" deleted.'),
+      ),
+    )).';');
+}
+
+/**
+ * "View rights": who has which rights at the album, read only (KONZEPT.md 14,
+ * question 17), for members without the symbol "Rights"; the same symbol.
+ *
+ * @param int $cat_id
+ * @param int $role
+ */
+function community_plus_info_button($cat_id, $role)
+{
+  global $template;
+
+  // the symbol of "Rights", read only (question 17)
+  $template->add_index_button(community_plus_toolbar_button('communityPlusInfoButton', 'rights', l10n('View rights')), BUTTONS_RANK_NEUTRAL);
+  $template->func_combine_script(array(
+    'id' => 'community_plus_info',
+    'load' => 'footer',
+    'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/info.js',
+    ));
+  $template->block_footer_script(null, 'window.communityPlusInfo = '.json_encode(array(
+    'ws' => get_root_url().'ws.php?format=json',
+    'catId' => (int)$cat_id,
+    'chev' => community_plus_icon('chevron', 14),
+    'roles' => array(
+      1 => array('name' => l10n('Contribute (role)'), 'text' => l10n('Upload photos, create sub-albums, edit and delete own contributions')),
+      2 => array('name' => l10n('Edit (role)'), 'text' => l10n('Also change title, description, author and tags of photos by others')),
+      3 => array('name' => l10n('Manage (role)'), 'text' => l10n('Also edit the album, add and delete photos by others')),
+      4 => array('name' => l10n('Owner (role)'), 'text' => l10n('Also move and delete the album, give rights')),
+      ),
+    'text' => array(
+      'title' => l10n('Rights for "%s"'),
+      'mine' => l10n('You: %s'),
+      'none' => l10n('You may look at the photos here, but not change anything.'),
+      'gives' => l10n('Gives the rights'),
+      'admin' => l10n('Rights are given here by an admin.'),
+      'from' => l10n('From "%s"'),
+      'members' => l10n('%d members'),
+      'you' => l10n('(you)'),
+      'belongs' => l10n('you belong to it'),
+      'showMembers' => l10n('Show members'),
+      'error' => l10n('The action could not be carried out.'),
+      'close' => l10n('Close'),
+      ),
+    )).';');
 }
 
 /**
@@ -350,13 +616,28 @@ SELECT id
   }
 
   $template->add_index_button(community_plus_toolbar_button('communityPlusSelectButton', 'select', l10n('Select')), BUTTONS_RANK_NEUTRAL);
+  community_plus_album_picker_script();
   $template->func_combine_script(array(
     'id' => 'community_plus_select',
     'load' => 'footer',
+    'require' => 'community_plus_albumpicker',
     'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/select.js',
     ));
   $template->block_footer_script(null, 'window.communityPlusSelect = '.json_encode($config).';');
   return true;
+}
+
+/**
+ * The album picker shared by the selection mode and the photo page (12.4).
+ */
+function community_plus_album_picker_script()
+{
+  global $template;
+  $template->func_combine_script(array(
+    'id' => 'community_plus_albumpicker',
+    'load' => 'footer',
+    'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/albumpicker.js',
+    ));
 }
 
 /**
@@ -595,6 +876,8 @@ function community_plus_rights_config($cat_id)
       'saved' => l10n('Saved'),
       'you' => l10n('(you)'),
       'members' => l10n('%d members'),
+      'belongs' => l10n('you belong to it'),
+      'showMembers' => l10n('Show members'),
       'everyMember' => l10n('every member'),
       'already' => l10n('already listed'),
       'hasOwner' => l10n('already owner'),

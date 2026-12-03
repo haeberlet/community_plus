@@ -335,6 +335,8 @@ function community_plus_normalize_conf($stored)
     'home_for' => (isset($stored['home_for']) and 'groups' === $stored['home_for']) ? 'groups' : 'all',
     'home_groups' => array(),
     'trash_days' => 28,
+    // members see who belongs to a group, in "Rights" and "View rights" (question 17)
+    'group_members_visible' => !empty($stored['group_members_visible']),
     'imported_on' => (isset($stored['imported_on']) and is_string($stored['imported_on'])) ? $stored['imported_on'] : '',
     );
 
@@ -974,4 +976,225 @@ function community_plus_clean_author($text)
     $text = rtrim(mb_substr($text, 0, 255, 'UTF-8'));
   }
   return '' === $text ? null : $text;
+}
+
+/**
+ * Characters of a permalink as the member types them (KONZEPT.md 8, 12.10):
+ * lower case, umlauts to ae/oe/ue, ß to ss, accents dropped, everything the
+ * core does not allow becomes "-" (no "/": flat names). js/share.js does the
+ * same while typing.
+ *
+ * @param string $text
+ * @return string
+ */
+function community_plus_permalink_chars($text)
+{
+  $text = mb_strtolower((string)$text, 'UTF-8');
+  $text = strtr($text, array(
+    'ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss', 'æ' => 'ae', 'œ' => 'oe', 'ø' => 'o', 'å' => 'a',
+    'à' => 'a', 'á' => 'a', 'â' => 'a', 'ã' => 'a', 'ā' => 'a', 'ç' => 'c', 'č' => 'c', 'ć' => 'c',
+    'è' => 'e', 'é' => 'e', 'ê' => 'e', 'ë' => 'e', 'ē' => 'e', 'ì' => 'i', 'í' => 'i', 'î' => 'i', 'ï' => 'i',
+    'ñ' => 'n', 'ò' => 'o', 'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ō' => 'o', 'ù' => 'u', 'ú' => 'u', 'û' => 'u',
+    'ý' => 'y', 'ÿ' => 'y', 'š' => 's', 'ž' => 'z', 'ł' => 'l',
+    ));
+  $text = preg_replace('/[^a-z0-9_-]+/', '-', $text);
+  return preg_replace('/-{2,}/', '-', $text);
+}
+
+/**
+ * A permalink ready to be saved: the characters of
+ * community_plus_permalink_chars(), no "-" at the ends.
+ *
+ * @param string $text
+ * @return string empty when nothing is left
+ */
+function community_plus_permalink_clean($text)
+{
+  return trim(community_plus_permalink_chars($text), '-_');
+}
+
+/**
+ * Whether the core accepts a cleaned permalink: not empty, not numeric, not
+ * digits followed by "-" (admin/include/functions_permalinks.php).
+ *
+ * @param string $permalink
+ * @return bool
+ */
+function community_plus_permalink_valid($permalink)
+{
+  return '' !== $permalink
+    and $permalink === community_plus_permalink_clean($permalink)
+    and !preg_match('/^\d+(-.*)?$/', $permalink);
+}
+
+/**
+ * Suggested permalink from an album name: leading numbers go to the end
+ * ("2026 Kalender" → "kalender-2026"); a name of numbers only gets "album-".
+ *
+ * @param string $name plain text
+ * @return string
+ */
+function community_plus_permalink_from_name($name)
+{
+  $link = community_plus_permalink_clean($name);
+  if (preg_match('/^(\d+(?:[-_]\d+)*)[-_](.+)$/', $link, $m) and !preg_match('/^\d+$/', $m[2]))
+  {
+    $link = $m[2].'-'.$m[1];
+  }
+  if ('' === $link)
+  {
+    return 'album';
+  }
+  return community_plus_permalink_valid($link) ? $link : 'album-'.$link;
+}
+
+/**
+ * First free permalink of the candidates: the wanted one, then with the
+ * parent appended (KONZEPT.md 8), then with a number.
+ *
+ * @param string $wanted cleaned and valid
+ * @param string $parent permalink part of the parent album, '' for none
+ * @param callable $taken function (string) → bool
+ * @return string
+ */
+function community_plus_permalink_free($wanted, $parent, $taken)
+{
+  if (!$taken($wanted))
+  {
+    return $wanted;
+  }
+  $base = $wanted;
+  if ('' !== $parent and $parent !== $wanted and substr($wanted, -strlen($parent) - 1) !== '-'.$parent)
+  {
+    $base = $wanted.'-'.$parent;
+    if (!$taken($base))
+    {
+      return $base;
+    }
+  }
+  for ($i = 2; ; $i++)
+  {
+    if (!$taken($base.'-'.$i))
+    {
+      return $base.'-'.$i;
+    }
+  }
+}
+
+/**
+ * Orders of the photos a member can choose for an album (KONZEPT.md 12.12),
+ * as the core stores them in categories.image_order.
+ *
+ * @return string[] key => SQL order
+ */
+function community_plus_album_orders()
+{
+  return array(
+    'manual' => 'rank ASC',
+    'date_asc' => 'date_creation ASC',
+    'date_desc' => 'date_creation DESC',
+    'title' => 'name ASC',
+    'added' => 'date_available DESC',
+    );
+}
+
+/**
+ * Key of the order of an album: one of community_plus_album_orders(),
+ * 'default' for the order of the gallery, 'other' for one an admin chose.
+ *
+ * @param string|null $image_order
+ * @return string
+ */
+function community_plus_album_order_key($image_order)
+{
+  $image_order = trim(preg_replace('/\s+/', ' ', (string)$image_order));
+  if ('' === $image_order)
+  {
+    return 'default';
+  }
+  $key = array_search(strtolower($image_order), array_map('strtolower', community_plus_album_orders()));
+  return false === $key ? 'other' : $key;
+}
+
+/**
+ * Manual order of an album after "Arrange" (KONZEPT.md 12.12): the photos
+ * in the order sent, then those the member does not see, in their order.
+ * Photos not in the album are ignored.
+ *
+ * @param int[] $wanted new order of the photos the member sees
+ * @param int[] $all all photos of the album in their current order
+ * @return int[]
+ */
+function community_plus_rank_order($wanted, $all)
+{
+  $in = array_flip($all);
+  $order = array();
+  foreach ($wanted as $id)
+  {
+    if (isset($in[$id]) and !isset($order[$id]))
+    {
+      $order[$id] = $id;
+    }
+  }
+  foreach ($all as $id)
+  {
+    if (!isset($order[$id]))
+    {
+      $order[$id] = $id;
+    }
+  }
+  return array_values($order);
+}
+
+/**
+ * How the inherited roles of an album change when it moves (KONZEPT.md
+ * 12.12: the question before moving names them).
+ *
+ * @param array $old community_plus_inherited_entries() at the old place
+ * @param array $new the same at the new place
+ * @return array subject_key => array('from' => int, 'to' => int), 0 for none;
+ *    "all" first, then groups, then members
+ */
+function community_plus_inherit_changes($old, $new)
+{
+  $changes = array();
+  foreach (array_unique(array_merge(array_keys($old), array_keys($new))) as $key)
+  {
+    $from = isset($old[$key]) ? (int)$old[$key]['role'] : 0;
+    $to = isset($new[$key]) ? (int)$new[$key]['role'] : 0;
+    if ($from != $to)
+    {
+      $changes[$key] = array('from' => $from, 'to' => $to);
+    }
+  }
+  uksort($changes, function ($a, $b) {
+    $rank = function ($k) { return COMMUNITY_PLUS_SUBJECT_ALL === $k ? 0 : ('g' === $k[0] ? 1 : 2); };
+    return $rank($a) == $rank($b) ? strnatcmp($a, $b) : $rank($a) - $rank($b);
+  });
+  return $changes;
+}
+
+/**
+ * Where an album may move to (KONZEPT.md 12.12): not into itself or below
+ * itself, not where it is; to the top level only for admins.
+ *
+ * @param int $cat_id
+ * @param int[] $album_chain album ids from the top down to the album
+ * @param int $parent_id new parent, 0 for the top level
+ * @param int[] $parent_chain album ids from the top down to the new parent
+ * @param bool $is_admin
+ * @return bool
+ */
+function community_plus_valid_album_target($cat_id, $album_chain, $parent_id, $parent_chain, $is_admin)
+{
+  $current = count($album_chain) > 1 ? (int)$album_chain[count($album_chain) - 2] : 0;
+  if ($parent_id == $current)
+  {
+    return false;
+  }
+  if (0 == $parent_id)
+  {
+    return $is_admin;
+  }
+  return !in_array((int)$cat_id, array_map('intval', $parent_chain));
 }

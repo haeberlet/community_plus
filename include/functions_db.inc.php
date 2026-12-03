@@ -424,6 +424,40 @@ SELECT g.id, g.name, COUNT(ug.user_id) AS count
 }
 
 /**
+ * Who belongs to groups, by name.
+ *
+ * @param int[] $group_ids
+ * @return array group_id => array(user_id => name), sorted by name
+ */
+function community_plus_group_people($group_ids)
+{
+  global $conf;
+
+  $group_ids = array_filter(array_map('intval', $group_ids));
+  if (empty($group_ids))
+  {
+    return array();
+  }
+  $query = '
+SELECT ug.group_id, u.'.$conf['user_fields']['id'].' AS id, u.'.$conf['user_fields']['username'].' AS name
+  FROM '.USER_GROUP_TABLE.' AS ug
+    INNER JOIN '.USERS_TABLE.' AS u ON u.'.$conf['user_fields']['id'].' = ug.user_id
+  WHERE ug.group_id IN ('.implode(',', $group_ids).')
+;';
+  $people = array();
+  foreach (query2array($query) as $row)
+  {
+    $people[(int)$row['group_id']][(int)$row['id']] = $row['name'];
+  }
+  foreach ($people as $id => $names)
+  {
+    natcasesort($names);
+    $people[$id] = $names;
+  }
+  return $people;
+}
+
+/**
  * Private albums granted to a user, directly or through his groups.
  *
  * @param int $user_id

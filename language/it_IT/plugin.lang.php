@@ -270,3 +270,87 @@ $lang['Contribution by %s'] = 'Contributo di %s';
 $lang['Open in the admin area'] = 'Apri nell’amministrazione';
 $lang['You may not change the caption in this album.'] = 'Non puoi modificare la didascalia in questo album.';
 $lang['Author and tags can be changed by whoever may edit the photo in an album it was uploaded or moved to.'] = 'Autore e tag li modifica chi può modificare la foto in un album in cui è stata caricata o spostata.';
+
+// share (12.10)
+$lang['Share'] = 'Condividi';
+$lang['Link for this album'] = 'Link per questo album';
+$lang['Create and copy link'] = 'Crea e copia il link';
+$lang['Link copied'] = 'Link copiato';
+$lang['Link created and copied'] = 'Link creato e copiato';
+$lang['Copy the link:'] = 'Copia il link:';
+$lang['Already taken. Suggestion:'] = 'Già in uso. Suggerimento:';
+$lang['Must not start with digits followed by "-".'] = 'Non può iniziare con cifre seguite da «-».';
+$lang['The link could not be created.'] = 'Impossibile creare il link.';
+
+// edit album (12.12)
+$lang['Edit album'] = 'Modifica l’album';
+$lang['Album photo'] = 'Foto dell’album';
+$lang['Change'] = 'Cambia';
+$lang['Album photo for "%s"'] = 'Foto dell’album «%s»';
+$lang['From'] = 'Da';
+$lang['this album and its sub-albums'] = 'questo album e i suoi sottoalbum';
+$lang['only this album'] = 'solo questo album';
+$lang['There are no photos here yet.'] = 'Qui non ci sono ancora foto.';
+$lang['Order of the photos'] = 'Ordine delle foto';
+$lang['Manual'] = 'Manuale';
+$lang['Date of capture, old → new'] = 'Data di scatto, vecchia → recente';
+$lang['Date of capture, new → old'] = 'Data di scatto, recente → vecchia';
+$lang['Title, A → Z'] = 'Titolo, A → Z';
+$lang['Added to the gallery, new → old'] = 'Aggiunta alla galleria, recente → vecchia';
+$lang['As set for the gallery'] = 'Come impostato per la galleria';
+$lang['Set by an admin'] = 'Impostato da un amministratore';
+$lang['Arrange'] = 'Disponi';
+$lang['Permalink'] = 'Permalink';
+$lang['Old links keep working when you change it.'] = 'I vecchi link restano validi se lo cambi.';
+$lang['No permalink yet.'] = 'Ancora senza permalink.';
+$lang['An empty field removes the permalink. Old links keep working.'] = 'Un campo vuoto rimuove il permalink. I vecchi link restano validi.';
+$lang['Move …'] = 'Sposta…';
+$lang['Delete album …'] = 'Elimina l’album…';
+$lang['Drag the photos to where you want them'] = 'Trascina le foto dove vuoi';
+$lang['%d selected'] = '%d selezionate';
+$lang['To the beginning'] = 'All’inizio';
+$lang['To the end'] = 'Alla fine';
+$lang['Done'] = 'Fatto';
+$lang['Order changed'] = 'Ordine modificato';
+
+// move and delete an album (12.12, 7.6)
+$lang['Move "%s" to …'] = 'Sposta «%s» in…';
+$lang['There is no album you may move it to.'] = 'Non c’è nessun album in cui puoi spostarlo.';
+$lang['Top level'] = 'Livello superiore';
+$lang['The rights the album takes over from above change:'] = 'Cambiano i diritti che l’album eredita dall’alto:';
+$lang['group'] = 'gruppo';
+$lang['The album becomes private: only members an admin has given access to will see it.'] = 'L’album diventa privato: lo vedranno solo i membri a cui un amministratore ha dato accesso.';
+$lang['The album will then lie in a locked album: only admins will see it.'] = 'L’album si troverà in un album bloccato: lo vedranno solo gli amministratori.';
+$lang['Move "%s" to "%s"?'] = 'Spostare «%s» in «%s»?';
+$lang['Move'] = 'Sposta';
+$lang['"%s" moved to "%s".'] = '«%s» spostato in «%s».';
+$lang['Delete "%s"?'] = 'Eliminare «%s»?';
+$lang['This album contains the personal albums of members, so it cannot be deleted.'] = 'Questo album contiene gli album personali dei membri, quindi non può essere eliminato.';
+$lang['The album will be deleted.'] = 'L’album verrà eliminato.';
+$lang['The album and its sub-album will be deleted.'] = 'L’album e il suo sottoalbum verranno eliminati.';
+$lang['The album and its %d sub-albums will be deleted.'] = 'L’album e i suoi %d sottoalbum verranno eliminati.';
+$lang['It contains no photos.'] = 'Non contiene foto.';
+$lang['1 photo stays in other albums.'] = '1 foto resta in altri album.';
+$lang['%d photos stay in other albums.'] = '%d foto restano in altri album.';
+$lang['1 photo will then lie only in "My photos" of its contributor.'] = '1 foto resterà solo in «Le mie foto» di chi l’ha caricata.';
+$lang['%d photos will then lie only in "My photos" of their contributors.'] = '%d foto resteranno solo in «Le mie foto» di chi le ha caricate.';
+$lang['This cannot be undone.'] = 'Non si può annullare.';
+$lang['Delete album'] = 'Elimina l’album';
+$lang['"%s" deleted.'] = '«%s» eliminato.';
+
+// view rights (question 17)
+$lang['View rights'] = 'Vedi i diritti';
+$lang['You: %s'] = 'Tu: %s';
+$lang['You may look at the photos here, but not change anything.'] = 'Puoi guardare le foto qui, ma non modificare nulla.';
+$lang['Gives the rights'] = 'Assegna i diritti';
+$lang['Rights are given here by an admin.'] = 'Qui i diritti li assegna un amministratore.';
+
+// original caption, home album name (5.4, 12.12)
+$lang['Original'] = 'Originale';
+$lang['Original in "%s"'] = 'Originale in «%s»';
+$lang['Use the original'] = 'Usa l’originale';
+$lang['A personal album has the name of its member. Only an admin can change it.'] = 'Un album personale ha il nome del suo membro. Solo un amministratore può cambiarlo.';
+$lang['Members see who belongs to a group'] = 'I membri vedono chi fa parte di un gruppo';
+$lang['Groups can then be opened in "Rights" and "View rights" to show their members. Admins always see them; everybody sees whether he belongs to a group himself.'] = 'I gruppi si possono allora aprire in «Diritti» e «Vedi i diritti» per mostrare i loro membri. Gli amministratori li vedono sempre; ognuno vede se fa parte di un gruppo.';
+$lang['you belong to it'] = 'ne fai parte';
+$lang['Show members'] = 'Mostra i membri';

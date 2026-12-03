@@ -270,3 +270,87 @@ $lang['Contribution by %s'] = 'Contribution by %s';
 $lang['Open in the admin area'] = 'Open in the admin area';
 $lang['You may not change the caption in this album.'] = 'You may not change the caption in this album.';
 $lang['Author and tags can be changed by whoever may edit the photo in an album it was uploaded or moved to.'] = 'Author and tags can be changed by whoever may edit the photo in an album it was uploaded or moved to.';
+
+// share (12.10)
+$lang['Share'] = 'Share';
+$lang['Link for this album'] = 'Link for this album';
+$lang['Create and copy link'] = 'Create and copy link';
+$lang['Link copied'] = 'Link copied';
+$lang['Link created and copied'] = 'Link created and copied';
+$lang['Copy the link:'] = 'Copy the link:';
+$lang['Already taken. Suggestion:'] = 'Already taken. Suggestion:';
+$lang['Must not start with digits followed by "-".'] = 'Must not start with digits followed by "-".';
+$lang['The link could not be created.'] = 'The link could not be created.';
+
+// edit album (12.12)
+$lang['Edit album'] = 'Edit album';
+$lang['Album photo'] = 'Album photo';
+$lang['Change'] = 'Change';
+$lang['Album photo for "%s"'] = 'Album photo for "%s"';
+$lang['From'] = 'From';
+$lang['this album and its sub-albums'] = 'this album and its sub-albums';
+$lang['only this album'] = 'only this album';
+$lang['There are no photos here yet.'] = 'There are no photos here yet.';
+$lang['Order of the photos'] = 'Order of the photos';
+$lang['Manual'] = 'Manual';
+$lang['Date of capture, old → new'] = 'Date of capture, old → new';
+$lang['Date of capture, new → old'] = 'Date of capture, new → old';
+$lang['Title, A → Z'] = 'Title, A → Z';
+$lang['Added to the gallery, new → old'] = 'Added to the gallery, new → old';
+$lang['As set for the gallery'] = 'As set for the gallery';
+$lang['Set by an admin'] = 'Set by an admin';
+$lang['Arrange'] = 'Arrange';
+$lang['Permalink'] = 'Permalink';
+$lang['Old links keep working when you change it.'] = 'Old links keep working when you change it.';
+$lang['No permalink yet.'] = 'No permalink yet.';
+$lang['An empty field removes the permalink. Old links keep working.'] = 'An empty field removes the permalink. Old links keep working.';
+$lang['Move …'] = 'Move …';
+$lang['Delete album …'] = 'Delete album …';
+$lang['Drag the photos to where you want them'] = 'Drag the photos to where you want them';
+$lang['%d selected'] = '%d selected';
+$lang['To the beginning'] = 'To the beginning';
+$lang['To the end'] = 'To the end';
+$lang['Done'] = 'Done';
+$lang['Order changed'] = 'Order changed';
+
+// move and delete an album (12.12, 7.6)
+$lang['Move "%s" to …'] = 'Move "%s" to …';
+$lang['There is no album you may move it to.'] = 'There is no album you may move it to.';
+$lang['Top level'] = 'Top level';
+$lang['The rights the album takes over from above change:'] = 'The rights the album takes over from above change:';
+$lang['group'] = 'group';
+$lang['The album becomes private: only members an admin has given access to will see it.'] = 'The album becomes private: only members an admin has given access to will see it.';
+$lang['The album will then lie in a locked album: only admins will see it.'] = 'The album will then lie in a locked album: only admins will see it.';
+$lang['Move "%s" to "%s"?'] = 'Move "%s" to "%s"?';
+$lang['Move'] = 'Move';
+$lang['"%s" moved to "%s".'] = '"%s" moved to "%s".';
+$lang['Delete "%s"?'] = 'Delete "%s"?';
+$lang['This album contains the personal albums of members, so it cannot be deleted.'] = 'This album contains the personal albums of members, so it cannot be deleted.';
+$lang['The album will be deleted.'] = 'The album will be deleted.';
+$lang['The album and its sub-album will be deleted.'] = 'The album and its sub-album will be deleted.';
+$lang['The album and its %d sub-albums will be deleted.'] = 'The album and its %d sub-albums will be deleted.';
+$lang['It contains no photos.'] = 'It contains no photos.';
+$lang['1 photo stays in other albums.'] = '1 photo stays in other albums.';
+$lang['%d photos stay in other albums.'] = '%d photos stay in other albums.';
+$lang['1 photo will then lie only in "My photos" of its contributor.'] = '1 photo will then lie only in "My photos" of its contributor.';
+$lang['%d photos will then lie only in "My photos" of their contributors.'] = '%d photos will then lie only in "My photos" of their contributors.';
+$lang['This cannot be undone.'] = 'This cannot be undone.';
+$lang['Delete album'] = 'Delete album';
+$lang['"%s" deleted.'] = '"%s" deleted.';
+
+// view rights (question 17)
+$lang['View rights'] = 'View rights';
+$lang['You: %s'] = 'You: %s';
+$lang['You may look at the photos here, but not change anything.'] = 'You may look at the photos here, but not change anything.';
+$lang['Gives the rights'] = 'Gives the rights';
+$lang['Rights are given here by an admin.'] = 'Rights are given here by an admin.';
+
+// original caption, home album name (5.4, 12.12)
+$lang['Original'] = 'Original';
+$lang['Original in "%s"'] = 'Original in "%s"';
+$lang['Use the original'] = 'Use the original';
+$lang['A personal album has the name of its member. Only an admin can change it.'] = 'A personal album has the name of its member. Only an admin can change it.';
+$lang['Members see who belongs to a group'] = 'Members see who belongs to a group';
+$lang['Groups can then be opened in "Rights" and "View rights" to show their members. Admins always see them; everybody sees whether he belongs to a group himself.'] = 'Groups can then be opened in "Rights" and "View rights" to show their members. Admins always see them; everybody sees whether he belongs to a group himself.';
+$lang['you belong to it'] = 'you belong to it';
+$lang['Show members'] = 'Show members';

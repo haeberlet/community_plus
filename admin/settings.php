@@ -17,6 +17,7 @@ if (isset($_POST['submit']))
   $posted['home_for'] = (isset($_POST['home_for']) and 'groups' === $_POST['home_for']) ? 'groups' : 'all';
   $posted['home_groups'] = (isset($_POST['home_groups']) and is_array($_POST['home_groups'])) ? $_POST['home_groups'] : array();
   $posted['trash_days'] = isset($_POST['trash_days']) ? $_POST['trash_days'] : 28;
+  $posted['group_members_visible'] = isset($_POST['group_members_visible']);
 
   $conf['community_plus'] = community_plus_normalize_conf($posted);
   conf_update_param('community_plus', $conf['community_plus'], true);

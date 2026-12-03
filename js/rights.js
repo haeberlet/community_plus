@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var cfg, data, root, menuFor = null, savedTimer = null, hl = 0;
+  var cfg, data, root, menuFor = null, savedTimer = null, hl = 0, openGroups = {};
 
   function t(key) {
     var s = cfg.text[key] || key, args = Array.prototype.slice.call(arguments, 1);
@@ -108,7 +108,7 @@
   function who(e) {
     var sub = '';
     if (e.type === 'all') { sub = '<span class="community-plus-sub">· ' + esc(t('everyMember')) + '</span>'; }
-    else if (e.type === 'group') { sub = '<span class="community-plus-sub">· ' + esc(t('members', e.count)) + '</span>'; }
+    else if (e.type === 'group') { sub = groupSub(e, 'gm'); }
     var warn = '';
     if (!e.sees) {
       var tip = (e.type === 'all' ? t('allNotSeen') : e.type === 'group' ? t('groupNotSeen') : t('notSeen')) + ' ' + (data.is_admin ? t('adminHint') : t('onlyAdmin'));
@@ -117,18 +117,32 @@
     return '<div class="community-plus-who">' + svg(e.type === 'user' ? I.user : I.group) + '<span class="community-plus-name">' + esc(e.name) + (e.me ? ' ' + esc(t('you')) : '') + '</span>' + sub + warn + '</div>';
   }
 
+  // groups: number, "you belong to it", and when the settings show them the
+  // names to open (question 17)
+  function groupSub(e, attr) {
+    var more = esc(t('members', e.count)) + (e.mine ? ' · ' + esc(t('belongs')) : '');
+    if (!e.people || !e.people.length) { return '<span class="community-plus-sub">· ' + more + '</span>'; }
+    return '<button type="button" class="community-plus-sub community-plus-gm" data-' + attr + '="' + esc(e.subject) + '" aria-expanded="' + !!openGroups[e.subject] + '" title="' + esc(t('showMembers')) + '">· ' + more + svg(I.chev, 14) + '</button>';
+  }
+  function people(e) {
+    if (!openGroups[e.subject] || !e.people) { return ''; }
+    return '<div class="community-plus-people">' + e.people.map(function (p) {
+      return esc(p.name) + (p.me ? ' ' + esc(t('you')) : '');
+    }).join(', ') + '</div>';
+  }
+
   function render() {
     root.querySelector('h2').textContent = t('title', data.album.name);
     var d = sorted(data.direct);
     root.querySelector('.community-plus-direct').innerHTML = d.length
       ? d.map(function (e) {
           return '<div class="community-plus-row" data-subject="' + esc(e.subject) + '">' + who(e)
-            + '<button type="button" class="community-plus-role" data-role="' + esc(e.subject) + '" aria-haspopup="menu">' + esc(cfg.roles[e.role].name) + svg(I.chev, 14) + '</button></div>';
+            + '<button type="button" class="community-plus-role" data-role="' + esc(e.subject) + '" aria-haspopup="menu">' + esc(cfg.roles[e.role].name) + svg(I.chev, 14) + '</button></div>' + people(e);
         }).join('')
       : '<p class="community-plus-empty">' + esc(t('empty')) + '</p>';
     root.querySelector('.community-plus-inherited').innerHTML = data.inherited.map(function (g) {
       return '<h3>' + esc(t('from', g.album_name)) + '</h3>' + sorted(g.entries).map(function (e) {
-        return '<div class="community-plus-row">' + who(e) + '<span class="community-plus-roletext">' + esc(cfg.roles[e.role].name) + '</span></div>';
+        return '<div class="community-plus-row">' + who(e) + '<span class="community-plus-roletext">' + esc(cfg.roles[e.role].name) + '</span></div>' + people(e);
       }).join('');
     }).join('');
   }
@@ -152,24 +166,32 @@
 
   // the whole list without typing (like "Hand over", 12.7): "All members",
   // then groups, then members, each alphabetically; typing filters it
-  function suggest() {
+  function suggest(keep) {
+    keep = typeof keep === 'number' ? keep : 0;
     var input = root.querySelector('input'), q = input.value.trim().toLowerCase(), box = root.querySelector('.community-plus-sugg');
     var list = sorted(data.candidates.filter(function (c) { return !q || c.name.toLowerCase().indexOf(q) >= 0; }));
     var last = null;
     hl = 0;
     box.innerHTML = list.length ? list.map(function (c) {
       var why = c.there ? t('already') : c.start_role === null ? t('hasOwner') : c.inherited ? t('hasFromAbove', cfg.roles[c.inherited].name) : '';
-      var extra = c.type === 'all' ? ' · ' + t('everyMember') : c.type === 'group' ? ' · ' + t('members', c.count) : '';
+      var extra = c.type === 'all' ? ' · ' + t('everyMember') : c.type === 'group' ? ' · ' + t('members', c.count) + (c.mine ? ' · ' + t('belongs') : '') : '';
       var heading = '';
       if (c.type !== last && c.type !== 'all') { heading = '<div class="community-plus-sh">' + esc(t(c.type === 'group' ? 'groups' : 'people')) + '</div>'; }
       last = c.type;
-      return heading + '<button type="button" role="option" data-add="' + esc(c.subject) + '"' + (c.there || c.start_role === null ? ' disabled' : '') + '>'
+      var btn = '<button type="button" role="option" data-add="' + esc(c.subject) + '"' + (c.there || c.start_role === null ? ' disabled' : '') + '>'
         + svg(c.type === 'user' ? I.user : I.group) + '<span>' + esc(c.name + extra) + '</span>' + (why ? '<small>' + esc(why) + '</small>' : '') + '</button>';
+      // a group shows its members before it is added (question 17)
+      if (c.type === 'group' && c.people && c.people.length) {
+        return heading + '<div class="community-plus-srow">' + btn
+          + '<button type="button" class="community-plus-gm-c" data-gmc="' + esc(c.subject) + '" aria-expanded="' + !!openGroups[c.subject] + '" aria-label="' + esc(t('showMembers') + ': ' + c.name) + '" title="' + esc(t('showMembers')) + '">' + svg(I.chev, 16) + '</button></div>'
+          + people(c);
+      }
+      return heading + btn;
     }).join('') : '<div class="community-plus-none">' + esc(t('noMatch')) + '</div>';
-    var first = box.querySelector('button:not(:disabled)');
+    var first = box.querySelector('button[data-add]:not(:disabled)');
     if (first) { first.classList.add('hl'); }
     box.hidden = false;
-    box.scrollTop = 0;
+    box.scrollTop = keep || 0;
     input.setAttribute('aria-expanded', 'true');
   }
 
@@ -242,7 +264,7 @@
     input.addEventListener('keydown', function (e) {
       var box = root.querySelector('.community-plus-sugg');
       if (e.key === 'ArrowDown' && box.hidden) { e.preventDefault(); suggest(); return; }
-      var btns = box.hidden ? [] : Array.prototype.slice.call(box.querySelectorAll('button:not(:disabled)'));
+      var btns = box.hidden ? [] : Array.prototype.slice.call(box.querySelectorAll('button[data-add]:not(:disabled)'));
       if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && btns.length) {
         e.preventDefault();
         hl = (hl + (e.key === 'ArrowDown' ? 1 : btns.length - 1)) % btns.length;
@@ -262,6 +284,23 @@
       if (e.target.closest('[data-cp="list"]')) {
         if (root.querySelector('.community-plus-sugg').hidden) { suggest(); } else { hideList(); }
         root.querySelector('input').focus();
+        return;
+      }
+      el = e.target.closest('[data-gm]');
+      if (el) {
+        openGroups[el.getAttribute('data-gm')] = !openGroups[el.getAttribute('data-gm')];
+        render();
+        var again = root.querySelector('[data-gm="' + el.getAttribute('data-gm') + '"]');
+        if (again) { again.focus(); }
+        return;
+      }
+      el = e.target.closest('[data-gmc]');
+      if (el) {
+        var key = el.getAttribute('data-gmc'), box = root.querySelector('.community-plus-sugg');
+        openGroups[key] = !openGroups[key];
+        suggest(box.scrollTop);
+        var b2 = root.querySelector('[data-gmc="' + key + '"]');
+        if (b2) { b2.focus(); }
         return;
       }
       el = e.target.closest('[data-add]');

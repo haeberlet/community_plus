@@ -81,6 +81,7 @@ SELECT cat_id, name, comment
     'role' => $role,
     'own' => $own,
     'added' => isset($added[$cat_id]) ? $added[$cat_id] : null,
+    'placed' => $placed,
     'rights' => community_plus_edit_rights($own, $role, array_values(community_plus_current_roles($placed)), is_admin()),
     );
 }
@@ -149,6 +150,7 @@ function community_plus_ws_photo_get($params, &$service)
   $names = community_plus_user_names(array($ctx['photo']['added_by']));
 
   return array_merge(community_plus_ws_photo_fields($ctx, $image_id), array(
+    'original' => community_plus_ws_photo_original($ctx, $image_id),
     'image_id' => $image_id,
     // no tags in the gallery: no field (12.6)
     'all_tags' => community_plus_tag_list(),
@@ -234,4 +236,48 @@ function community_plus_ws_photo_update($params, &$service)
   }
 
   return community_plus_ws_photo_fields($ctx, $image_id);
+}
+
+/**
+ * In an album the photo was added to: title and description of the
+ * original, i.e. the caption of the core, with an album it is placed in
+ * that the current user sees (KONZEPT.md 5.4, decided 2026-12-03).
+ *
+ * @param array $ctx see community_plus_ws_photo_context()
+ * @param int $image_id
+ * @return array|null 'name', 'comment', 'file_name', 'album' (name, url) or
+ *    null when it lies nowhere he sees; null when the photo is placed here
+ */
+function community_plus_ws_photo_original($ctx, $image_id)
+{
+  global $user;
+
+  if (null === $ctx['added'])
+  {
+    return null;
+  }
+  $row = query2array('SELECT file, name, comment FROM '.IMAGES_TABLE.' WHERE id = '.(int)$image_id.';');
+  $row = $row[0];
+  $album = null;
+  $forbidden = array_map('intval', explode(',', $user['forbidden_categories']));
+  $seen = array_values(array_diff($ctx['placed'], $forbidden, array(community_plus_storage_album())));
+  if (!empty($seen))
+  {
+    $found = community_plus_albums(array($seen[0]));
+    $a = $found[$seen[0]];
+    $album = array(
+      'name' => community_plus_plain_name($a['name']),
+      'url' => make_picture_url(array(
+        'image_id' => (int)$image_id,
+        'image_file' => $row['file'],
+        'category' => array('id' => (int)$a['id'], 'name' => $a['name'], 'permalink' => $a['permalink']),
+        )),
+      );
+  }
+  return array(
+    'name' => (string)$row['name'],
+    'comment' => (string)$row['comment'],
+    'file_name' => get_name_from_file($row['file']),
+    'album' => $album,
+    );
 }

@@ -5,6 +5,7 @@ include_once(COMMUNITY_PLUS_PATH . 'include/albums.inc.php');
 include_once(COMMUNITY_PLUS_PATH . 'include/upload.inc.php');
 include_once(COMMUNITY_PLUS_PATH . 'include/ws_photos.inc.php');
 include_once(COMMUNITY_PLUS_PATH . 'include/ws_picture.inc.php');
+include_once(COMMUNITY_PLUS_PATH . 'include/ws_album.inc.php');
 
 /**
  * Event handler: registers the web service methods of the plugin.
@@ -69,6 +70,7 @@ function community_plus_ws_add_methods($arr)
 
   community_plus_ws_photo_methods($service);
   community_plus_ws_picture_methods($service);
+  community_plus_ws_album_methods($service);
 }
 
 /**
@@ -201,6 +203,63 @@ SELECT '.$conf['user_fields']['username'].' AS name
 }
 
 /**
+ * Group entries for "Rights" and "View rights" (question 17): 'mine' whether
+ * the current user belongs to it; 'people' the names, the current user
+ * first, when the settings show them (admins always), else null.
+ *
+ * @param array[] $entries with 'subject' (subject key) and 'type'
+ * @return array[]
+ */
+function community_plus_ws_group_people($entries)
+{
+  global $conf, $user;
+
+  $ids = array();
+  foreach ($entries as $e)
+  {
+    if ('group' == $e['type'])
+    {
+      $subject = community_plus_parse_subject($e['subject']);
+      $ids[] = $subject['id'];
+    }
+  }
+  if (empty($ids))
+  {
+    return $entries;
+  }
+  $people = community_plus_group_people($ids);
+  $show = (is_admin() or !empty($conf['community_plus']['group_members_visible']));
+  foreach ($entries as $i => $e)
+  {
+    if ('group' != $e['type'])
+    {
+      continue;
+    }
+    $subject = community_plus_parse_subject($e['subject']);
+    $names = isset($people[$subject['id']]) ? $people[$subject['id']] : array();
+    $entries[$i]['mine'] = isset($names[(int)$user['id']]);
+    $entries[$i]['people'] = null;
+    if ($show)
+    {
+      $list = array();
+      if ($entries[$i]['mine'])
+      {
+        $list[] = array('name' => $names[(int)$user['id']], 'me' => true);
+      }
+      foreach ($names as $id => $name)
+      {
+        if ($id != $user['id'])
+        {
+          $list[] = array('name' => $name, 'me' => false);
+        }
+      }
+      $entries[$i]['people'] = $list;
+    }
+  }
+  return $entries;
+}
+
+/**
  * Whether a subject sees the album (warning ⚠ in the dialog).
  *
  * @param string $key
@@ -309,6 +368,13 @@ function community_plus_ws_rights_data($album)
     $entry['start_role'] = community_plus_default_new_role($inherited_role);
     $candidates[] = $entry;
   }
+
+  $direct = community_plus_ws_group_people($direct);
+  foreach ($inherited_out as $i => $g)
+  {
+    $inherited_out[$i]['entries'] = community_plus_ws_group_people($g['entries']);
+  }
+  $candidates = community_plus_ws_group_people($candidates);
 
   return array(
     'album' => array(

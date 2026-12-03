@@ -80,6 +80,7 @@
     toastEl = el('div', 'community-plus-toast');
     toastEl.setAttribute('role', 'status');
     toastEl.innerHTML = '<div class="community-plus-toast-text">' + esc(msg.text) + '</div>'
+      + (msg.open ? '<button type="button" data-cp="open">' + esc(t('open')) + '</button>' : '')
       + (msg.undo ? '<button type="button" data-cp="undo">' + esc(t('undo')) + '</button>' : '')
       + '<button type="button" data-cp="close" aria-label="' + esc(t('close')) + '">✕</button>';
     document.body.appendChild(toastEl);
@@ -87,6 +88,7 @@
     toastEl.addEventListener('click', function (e) {
       var b = e.target.closest('[data-cp]');
       if (!b) { return; }
+      if (b.getAttribute('data-cp') === 'open') { window.location.href = msg.open; return; }
       if (b.getAttribute('data-cp') === 'undo') {
         post('communityPlus.undo', { undo_id: msg.undo }).then(function () {
           if (msg.back) { window.location.href = msg.back; } else { window.location.reload(); }
@@ -208,10 +210,37 @@
       + '</label>';
   }
 
+  // text of a description that may contain HTML, without running anything
+  function plain(html) {
+    return new DOMParser().parseFromString('<body>' + html, 'text/html').body.textContent;
+  }
+
+  // in an album the photo was added to: title and description of the original,
+  // read only, with "Use the original" (5.4)
+  function original(d) {
+    var o = d.original;
+    if (!o || (o.name === d.name && o.comment === d.comment)) { return ''; }
+    return '<div class="community-plus-orig"><div class="community-plus-orig-head">'
+      + (o.album ? esc(cfg.text.originalIn).replace('%s', '<a href="' + esc(o.album.url) + '">' + esc(o.album.name) + '</a>') : esc(t('original')))
+      + '</div>'
+      + '<div class="community-plus-orig-title">' + (o.name ? esc(o.name) : '<span class="community-plus-nothing">' + esc(o.file_name) + '</span>') + '</div>'
+      + (o.comment ? '<div class="community-plus-orig-text">' + esc(plain(o.comment)) + '</div>' : '')
+      + (d.can_caption ? '<button type="button" class="community-plus-btn-plain" data-p="useOriginal">' + esc(t('useOriginal')) + '</button>' : '')
+      + '</div>';
+  }
+
+  function useOriginal() {
+    flushParams();
+    save({ name: data.original.name, comment: data.original.comment }).then(function (r) {
+      if (r && panel) { render(); }
+    });
+  }
+
   function render() {
     var d = data, h = '';
     h += field('name', t('title'), d.name, d.can_caption, false, t('lockedCaption')).replace('data-f="name"', 'data-f="name" placeholder="' + esc(d.file_name) + '"');
     h += field('comment', t('description'), d.comment, d.can_caption, true, t('lockedCaption'));
+    h += original(d);
     h += '<div class="community-plus-pline"></div>';
     h += field('author', t('author'), d.author, d.can_photo, false, t('lockedPhoto'));
     h += '<label class="community-plus-field"><span>' + esc(t('date')) + '</span><input type="text" value="' + esc(d.date) + '" readonly></label>';
@@ -306,16 +335,79 @@
 
   // --- hand over (12.7) ---------------------------------------------------------------
 
+  var popBtn = null;
   function closePop(focusBack) {
     if (!pop) { return; }
     pop.remove();
     pop = null;
-    var b = panel && panel.querySelector('[data-p="transfer"]');
-    if (b) { b.setAttribute('aria-expanded', 'false'); if (focusBack) { b.focus(); } }
+    var b = popBtn;
+    popBtn = null;
+    if (b && document.body.contains(b)) { b.setAttribute('aria-expanded', 'false'); if (focusBack) { b.focus(); } }
+  }
+
+  // --- add to an album, move to an album (12.4) -------------------------------------
+
+  function openAlbums(btn, key) {
+    var again = pop && popBtn === btn;
+    closePop(again);
+    if (again) { return; }
+    flush();
+    pop = el('div', 'community-plus-pop community-plus-picker');
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', t(key));
+    pop.innerHTML = '<div class="community-plus-psearch">' + cfg.icons.search
+      + '<input type="text" autocomplete="off" placeholder="' + esc(t('searchAlbum')) + '" aria-label="' + esc(t('searchAlbum')) + '"></div>'
+      + '<div class="community-plus-plist"><div class="community-plus-pempty">…</div></div>';
+    document.body.appendChild(pop);
+    popBtn = btn;
+    btn.setAttribute('aria-expanded', 'true');
+    var r = btn.getBoundingClientRect(), w = Math.min(360, window.innerWidth - 32);
+    pop.style.width = w + 'px';
+    pop.style.left = Math.min(Math.max(16, r.right - w), window.innerWidth - w - 16) + 'px';
+    pop.style.top = (r.bottom + 6) + 'px';
+    pop.style.maxHeight = Math.max(240, Math.min(560, window.innerHeight - r.bottom - 22)) + 'px';
+    var input = pop.querySelector('input'), list = pop.querySelector('.community-plus-plist'), mine = pop;
+    input.focus();
+    pop.addEventListener('keydown', function (e) {
+      var picks = Array.prototype.slice.call(list.querySelectorAll('.community-plus-pick'));
+      if (e.target === input) {
+        if (e.key === 'Enter') { var first = list.querySelector('[data-pick]'); if (first) { e.preventDefault(); first.click(); } }
+        if (e.key === 'ArrowDown' && picks[0]) { e.preventDefault(); picks[0].focus(); }
+      } else {
+        var i = picks.indexOf(e.target);
+        if (i >= 0 && e.key === 'ArrowDown' && i < picks.length - 1) { e.preventDefault(); picks[i + 1].focus(); }
+        if (i >= 0 && e.key === 'ArrowUp') { e.preventDefault(); (i ? picks[i - 1] : input).focus(); }
+      }
+      if (e.key !== 'Escape') { e.stopPropagation(); }
+    });
+    post('communityPlus.albums.targets', {}).then(function (data) {
+      if (pop !== mine) { return; }
+      window.communityPlusAlbumPicker({
+        input: input, list: list, data: data, text: cfg.text, icons: cfg.icons,
+        // own photos with "contribute" at the target, others with "manage" (5.4)
+        isTarget: function (a) { return a.id !== cfg.catId && a.role >= (cfg.own ? 1 : 3); },
+        onPick: function (a) { closePop(); if (key === 'add') { runAdd(a); } else { runMove(a); } }
+      });
+    }).catch(function () { list.innerHTML = '<div class="community-plus-pempty">' + esc(t('error')) + '</div>'; });
+  }
+
+  function runAdd(album) {
+    post('communityPlus.images.add', { image_ids: [cfg.imageId], cat_id: album.id, from_cat_id: cfg.catId || 0 }).then(function (r) {
+      toast({ text: r.added ? t('added', t('photo1'), r.album.name) : t('allThereOne', r.album.name), open: r.album.url, undo: r.added ? r.undo_id : null });
+    }).catch(function () { toast({ text: t('error') }); });
+  }
+
+  function runMove(album) {
+    if (busy) { return; }
+    busy = true;
+    post('communityPlus.images.move', { image_ids: [cfg.imageId], cat_id: cfg.catId, to_cat_id: album.id }).then(function (r) {
+      // the photo left this album: the next one, as after removing
+      goWith(cfg.next, { text: t('moved', t('photo1'), r.album.name), open: r.album.url, undo: r.undo_id, back: cfg.self });
+    }).catch(function () { busy = false; toast({ text: t('error') }); });
   }
 
   function openMembers(btn) {
-    if (pop) { closePop(true); return; }
+    if (pop) { var same = popBtn === btn; closePop(same); if (same) { return; } }
     pop = el('div', 'community-plus-pop community-plus-picker');
     pop.setAttribute('role', 'dialog');
     pop.setAttribute('aria-label', t('transfer'));
@@ -323,6 +415,7 @@
       + '<input type="text" autocomplete="off" placeholder="' + esc(t('searchMember')) + '" aria-label="' + esc(t('searchMember')) + '"></div>'
       + '<div class="community-plus-plist"><div class="community-plus-pempty">…</div></div>';
     document.body.appendChild(pop);
+    popBtn = btn;
     btn.setAttribute('aria-expanded', 'true');
     var input = pop.querySelector('input'), list = pop.querySelector('.community-plus-plist');
     function place() {
@@ -416,6 +509,7 @@
       var p = b.getAttribute('data-p');
       if (p === 'close') { closePanel(); }
       if (p === 'transfer') { e.stopPropagation(); openMembers(b); }
+      if (p === 'useOriginal') { useOriginal(); }
     });
     // keys in the panel do not page the photos of the theme
     panel.addEventListener('keydown', function (e) {
@@ -434,6 +528,8 @@
 
   function onKey(e) {
     if (e.key !== 'Escape') { return; }
+    // the small window of "Share" closes by itself
+    if (document.querySelector('.community-plus-share')) { return; }
     if (ask) { e.preventDefault(); ask(false); return; }
     if (pop) { e.preventDefault(); closePop(true); return; }
     if (!panel) { return; }
@@ -452,15 +548,21 @@
     var edit = document.getElementById('communityPlusEditButton');
     var remove = document.getElementById('communityPlusRemoveButton');
     var del = document.getElementById('communityPlusDeleteButton');
+    var add = document.getElementById('communityPlusAddButton');
+    var move = document.getElementById('communityPlusMoveButton');
     function bind(b, fn) {
       if (!b) { return; }
       b.addEventListener('click', function (e) {
         e.preventDefault();
+        // the click must not close the small window it opens
+        e.stopPropagation();
         if (b.getAttribute('aria-disabled') === 'true') { return; }
         closeToast();
         fn();
       });
     }
+    bind(add, function () { openAlbums(add, 'add'); });
+    bind(move, function () { openAlbums(move, 'move'); });
     bind(edit, function () { if (panel) { closePanel(); } else { openPanel(true); } });
     bind(remove, runRemove);
     bind(del, runDelete);

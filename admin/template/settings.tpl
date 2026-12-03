@@ -42,6 +42,20 @@
   </fieldset>
 
   <fieldset class="no-border">
+    <legend>{'Rights'|translate}</legend>
+    <ul>
+      <li>
+        <label class="switch">
+          <input type="checkbox" name="group_members_visible" id="communityPlusGroupMembers"{if $community_plus.group_members_visible} checked="checked"{/if}>
+          <span class="slider round"></span>
+        </label>
+        <label for="communityPlusGroupMembers">{'Members see who belongs to a group'|translate}</label>
+        <span class="community-plus-hint community-plus-hint-block">{'Groups can then be opened in "Rights" and "View rights" to show their members. Admins always see them; everybody sees whether he belongs to a group himself.'|translate}</span>
+      </li>
+    </ul>
+  </fieldset>
+
+  <fieldset class="no-border">
     <legend>{'Trash'|translate}</legend>
     <ul>
       <li>

@@ -191,6 +191,8 @@ check('private album hidden from admins without grant', false, community_plus_se
 $conf_all = community_plus_normalize_conf(array('home_albums' => true, 'home_for' => 'all'));
 $conf_groups = community_plus_normalize_conf(array('home_albums' => true, 'home_for' => 'groups', 'home_groups' => array(3)));
 $conf_off = community_plus_normalize_conf(array('home_albums' => false, 'home_for' => 'groups', 'home_groups' => array(3)));
+check('settings: group members hidden by default', false, $conf_all['group_members_visible']);
+check('settings: group members visible', true, community_plus_normalize_conf(array('group_members_visible' => true))['group_members_visible']);
 
 check('registered user is a member', true, community_plus_is_member('normal', array(), $conf_all));
 check('guest is no member', false, community_plus_is_member('guest', array(), $conf_all));
@@ -203,7 +205,7 @@ check('without home albums every registered user is a member', true, community_p
 // --- configuration --------------------------------------------------------------
 
 check('defaults',
-  array('home_albums' => false, 'home_parent' => 0, 'home_for' => 'all', 'home_groups' => array(), 'trash_days' => 28, 'imported_on' => ''),
+  array('home_albums' => false, 'home_parent' => 0, 'home_for' => 'all', 'home_groups' => array(), 'trash_days' => 28, 'group_members_visible' => false, 'imported_on' => ''),
   community_plus_normalize_conf(null));
 check('trash days are limited',
   365,
@@ -508,6 +510,52 @@ check('caption: limited length', 'abc', community_plus_clean_caption('abcdef', f
 check('caption: lines stay', "a\nb", community_plus_clean_caption("a\r\nb", false));
 check('author: one line, no tags', 'Anna Krüger', community_plus_clean_author("<b>Anna</b>\n  Krüger "));
 check('author: empty is null', null, community_plus_clean_author(' '));
+
+// --- permalinks (KONZEPT.md 8, 12.10) -----------------------------------------
+
+check('permalink typing: umlauts and spaces', 'jahresausstellung-gruesse-', community_plus_permalink_chars('Jahresausstellung Grüße '));
+check('permalink typing: no slash, accents', 'cafe-a-b', community_plus_permalink_chars('Café/a  b'));
+check('permalink typing: ß', 'strasse', community_plus_permalink_chars('Straße'));
+check('permalink: clean trims dashes', 'runde-2', community_plus_permalink_clean(' – Runde 2! '));
+check('permalink: valid', true, community_plus_permalink_valid('kalender-2026'));
+check('permalink: numeric is not valid', false, community_plus_permalink_valid('2026'));
+check('permalink: digits and dash not valid', false, community_plus_permalink_valid('2026-kalender'));
+check('permalink: empty not valid', false, community_plus_permalink_valid(''));
+check('permalink: uncleaned not valid', false, community_plus_permalink_valid('Kalender'));
+check('permalink from name: year to the end', 'kalender-2026', community_plus_permalink_from_name('2026 Kalender'));
+check('permalink from name: date to the end', 'ausflug-2026-05-01', community_plus_permalink_from_name('2026-05-01 Ausflug'));
+check('permalink from name: plain', 'runde-2', community_plus_permalink_from_name('Runde 2'));
+check('permalink from name: numbers only', 'album-2026', community_plus_permalink_from_name('2026'));
+check('permalink from name: nothing usable', 'album', community_plus_permalink_from_name('???'));
+check('permalink from name: year then numbers', 'album-2026-3', community_plus_permalink_from_name('2026 3'));
+$taken = array('runde-2' => true, 'runde-2-jahresausstellung-2026' => true, 'x' => true, 'x-2' => true);
+$is_taken = function ($p) use ($taken) { return isset($taken[$p]); };
+check('permalink free: wanted', 'runde-3', community_plus_permalink_free('runde-3', 'jahresausstellung-2026', $is_taken));
+check('permalink free: parent appended', 'runde-2-kalender-2026', community_plus_permalink_free('runde-2', 'kalender-2026', $is_taken));
+check('permalink free: then a number', 'runde-2-jahresausstellung-2026-2', community_plus_permalink_free('runde-2', 'jahresausstellung-2026', $is_taken));
+check('permalink free: no parent', 'x-3', community_plus_permalink_free('x', '', $is_taken));
+
+// --- order of an album (12.12) -------------------------------------------------------
+
+check('order: manual', 'manual', community_plus_album_order_key('rank ASC'));
+check('order: case and spaces', 'date_desc', community_plus_album_order_key(' date_creation  desc'));
+check('order: gallery default', 'default', community_plus_album_order_key(null));
+check('order: chosen by an admin', 'other', community_plus_album_order_key('hit DESC'));
+check('ranks: new order, hidden photos at the end', array(3, 1, 2, 4), community_plus_rank_order(array(3, 1, 2), array(1, 2, 4, 3)));
+$old = array('g:1' => array('role' => 1, 'source' => 5), 'u:7' => array('role' => 3, 'source' => 5), 'all' => array('role' => 1, 'source' => 2));
+$new = array('u:7' => array('role' => 3, 'source' => 9), 'u:8' => array('role' => 4, 'source' => 9));
+check('move: changed inherited roles, all and groups first',
+  array('all' => array('from' => 1, 'to' => 0), 'g:1' => array('from' => 1, 'to' => 0), 'u:8' => array('from' => 0, 'to' => 4)),
+  community_plus_inherit_changes($old, $new));
+check('move: nothing changes', array(), community_plus_inherit_changes($old, $old));
+check('move target: another album', true, community_plus_valid_album_target(7, array(1, 7), 9, array(1, 9), false));
+check('move target: not the current parent', false, community_plus_valid_album_target(7, array(1, 7), 1, array(1), false));
+check('move target: not below itself', false, community_plus_valid_album_target(7, array(1, 7), 8, array(1, 7, 8), false));
+check('move target: not into itself', false, community_plus_valid_album_target(7, array(1, 7), 7, array(1, 7), false));
+check('move target: top level only for admins', false, community_plus_valid_album_target(7, array(1, 7), 0, array(), false));
+check('move target: top level for admins', true, community_plus_valid_album_target(7, array(1, 7), 0, array(), true));
+check('move target: already at the top', false, community_plus_valid_album_target(7, array(7), 0, array(), true));
+check('ranks: unknown and double photos ignored', array(2, 1, 3), community_plus_rank_order(array(2, 9, 2, 1), array(1, 2, 3)));
 
 // ---------------------------------------------------------------------------------
 

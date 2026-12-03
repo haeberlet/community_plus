@@ -98,7 +98,7 @@ function community_plus_picture_tools()
   {
     $icons[$name] = community_plus_icon($name);
   }
-  $template->block_footer_script(null, 'window.communityPlusPhoto = '.json_encode(array(
+  $template->block_footer_script(null, 'window.communityPlusPhoto = '.community_plus_js(array(
     'ws' => get_root_url().'ws.php?format=json',
     'token' => get_pwg_token(),
     'imageId' => $image_id,

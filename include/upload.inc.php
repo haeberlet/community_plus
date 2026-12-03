@@ -205,13 +205,37 @@ SELECT 1 FROM '.IMAGE_CATEGORY_TABLE.'
 
   single_insert(COMMUNITY_PLUS_CHECKSUM_TABLE, array('image_id' => (int)$image_id, 'md5sum' => $md5));
 
+  // the core takes title, description and author from EXIF/IPTC as they
+  // are; members' files get the same cleaning as typed text
+  $rows = query2array('SELECT name, comment, author FROM '.IMAGES_TABLE.' WHERE id = '.(int)$image_id.';');
+  if (!empty($rows))
+  {
+    $clean = array(
+      'name' => community_plus_clean_caption((string)$rows[0]['name'], false, 255),
+      'comment' => community_plus_clean_caption((string)$rows[0]['comment'], false),
+      'author' => community_plus_clean_author((string)$rows[0]['author']),
+      );
+    $update = array();
+    foreach ($clean as $key => $value)
+    {
+      if ($value !== (null === $rows[0][$key] ? null : (string)$rows[0][$key]) and !(null === $value and '' === (string)$rows[0][$key]))
+      {
+        $update[$key] = null === $value ? null : pwg_db_real_escape_string($value);
+      }
+    }
+    if (!empty($update))
+    {
+      single_update(IMAGES_TABLE, $update, array('id' => (int)$image_id));
+    }
+  }
+
   if (null !== $title)
   {
     // the core puts the file name as title when the file has none in EXIF/IPTC
     $rows = query2array('SELECT name FROM '.IMAGES_TABLE.' WHERE id = '.(int)$image_id.';');
-    if (!empty($rows) and in_array((string)$rows[0]['name'], array('', get_name_from_file($name)), true))
+    if (!empty($rows) and in_array((string)$rows[0]['name'], array('', get_name_from_file($name), community_plus_no_quotes(get_name_from_file($name))), true))
     {
-      single_update(IMAGES_TABLE, array('name' => pwg_db_real_escape_string($title)), array('id' => (int)$image_id));
+      single_update(IMAGES_TABLE, array('name' => pwg_db_real_escape_string(community_plus_clean_caption($title, false, 255))), array('id' => (int)$image_id));
     }
   }
 

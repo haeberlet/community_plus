@@ -174,6 +174,11 @@
 
 ### Fixes
 
+- Names, titles, descriptions and authors typed by members, and those read
+  from uploaded files, can no longer break out of HTML attributes of the
+  themes (stored XSS, e.g. in the alt text of an album tile): a straight double
+  quote becomes a typographic one. Data for the scripts of the pages is
+  escaped so that no text can end a script block.
 - Dragging a photo within the page no longer opens the upload; only files from
   outside the browser do.
 - The icons of Community Plus stand on one line with those of Modus and

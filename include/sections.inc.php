@@ -308,7 +308,7 @@ function community_plus_name_menu()
     'id' => 'community_plus_gallery',
     'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/css/gallery.css',
     ));
-  $template->block_footer_script(null, 'window.communityPlusMenu = '.json_encode(array('entries' => $entries)).';');
+  $template->block_footer_script(null, 'window.communityPlusMenu = '.community_plus_js(array('entries' => $entries)).';');
 }
 
 // +-----------------------------------------------------------------------+

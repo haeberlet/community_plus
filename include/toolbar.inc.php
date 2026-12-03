@@ -161,7 +161,7 @@ function community_plus_index_album_buttons($cat_id)
       'load' => 'footer',
       'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/upload.js',
       ));
-    $template->block_footer_script(null, 'window.communityPlusUpload = '.json_encode(array(
+    $template->block_footer_script(null, 'window.communityPlusUpload = '.community_plus_js(array(
       'ws' => get_root_url().'ws.php?format=json',
       'catId' => $cat_id,
       'token' => get_pwg_token(),
@@ -226,7 +226,7 @@ function community_plus_index_album_buttons($cat_id)
       'load' => 'footer',
       'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/rights.js',
       ));
-    $template->block_footer_script(null, 'window.communityPlusRights = '.json_encode(community_plus_rights_config($cat_id)).';');
+    $template->block_footer_script(null, 'window.communityPlusRights = '.community_plus_js(community_plus_rights_config($cat_id)).';');
     $assets = true;
   }
 
@@ -278,7 +278,7 @@ function community_plus_share_button($category, $role, $image=null)
     'load' => 'footer',
     'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/share.js',
     ));
-  $template->block_footer_script(null, 'window.communityPlusShare = '.json_encode(array(
+  $template->block_footer_script(null, 'window.communityPlusShare = '.community_plus_js(array(
     'ws' => get_root_url().'ws.php?format=json',
     'token' => get_pwg_token(),
     'catId' => $cat['id'],
@@ -345,7 +345,7 @@ function community_plus_edit_album_button($category, $role)
   {
     $icons[$name] = community_plus_icon($name);
   }
-  $template->block_footer_script(null, 'window.communityPlusAlbum = '.json_encode(array(
+  $template->block_footer_script(null, 'window.communityPlusAlbum = '.community_plus_js(array(
     'ws' => get_root_url().'ws.php?format=json',
     'token' => get_pwg_token(),
     'catId' => (int)$category['id'],
@@ -449,7 +449,7 @@ function community_plus_info_button($cat_id, $role)
     'load' => 'footer',
     'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/info.js',
     ));
-  $template->block_footer_script(null, 'window.communityPlusInfo = '.json_encode(array(
+  $template->block_footer_script(null, 'window.communityPlusInfo = '.community_plus_js(array(
     'ws' => get_root_url().'ws.php?format=json',
     'catId' => (int)$cat_id,
     'chev' => community_plus_icon('chevron', 14),
@@ -493,7 +493,7 @@ function community_plus_new_album_button($parent_id, $label, $title)
     'load' => 'footer',
     'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/newalbum.js',
     ));
-  $template->block_footer_script(null, 'window.communityPlusNewAlbum = '.json_encode(array(
+  $template->block_footer_script(null, 'window.communityPlusNewAlbum = '.community_plus_js(array(
     'ws' => get_root_url().'ws.php?format=json',
     'parentId' => (int)$parent_id,
     'token' => get_pwg_token(),
@@ -534,7 +534,7 @@ function community_plus_index_selection()
       'load' => 'footer',
       'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/select.js',
       ));
-    $template->block_footer_script(null, 'window.communityPlusSelect = '.json_encode(array(
+    $template->block_footer_script(null, 'window.communityPlusSelect = '.community_plus_js(array(
       'ws' => get_root_url().'ws.php?format=json',
       'token' => get_pwg_token(),
       'context' => 'empty',
@@ -623,7 +623,7 @@ SELECT id
     'require' => 'community_plus_albumpicker',
     'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/select.js',
     ));
-  $template->block_footer_script(null, 'window.communityPlusSelect = '.json_encode($config).';');
+  $template->block_footer_script(null, 'window.communityPlusSelect = '.community_plus_js($config).';');
   return true;
 }
 

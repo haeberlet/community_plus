@@ -616,11 +616,45 @@ function community_plus_visible_empty_albums($forbidden, $really_forbidden, $upp
 function community_plus_clean_album_name($name)
 {
   $name = trim(preg_replace('/\s+/u', ' ', strip_tags((string)$name)));
-  if (function_exists('mb_substr'))
+  return community_plus_cut(community_plus_no_quotes($name), 255);
+}
+
+/**
+ * Text typed by a member, as it is stored: the themes put names and titles
+ * into HTML attributes, some without escaping them (e.g. alt="…" of an
+ * album tile), others with it; the core trusts that only admins type them.
+ * A straight double quote becomes a typographic one, alternately “ and ”:
+ * it cannot end an attribute and looks right everywhere, also where the
+ * core escapes (an entity there would show as "&quot;").
+ *
+ * @param string $text
+ * @return string
+ */
+function community_plus_no_quotes($text)
+{
+  $open = true;
+  return preg_replace_callback('/"/', function () use (&$open) {
+    $quote = $open ? "\u{201C}" : "\u{201D}";
+    $open = !$open;
+    return $quote;
+  }, (string)$text);
+}
+
+/**
+ * Text cut to a number of characters.
+ *
+ * @param string $text
+ * @param int $max
+ * @return string
+ */
+function community_plus_cut($text, $max)
+{
+  if (mb_strlen($text, 'UTF-8') <= $max)
   {
-    return mb_substr($name, 0, 255);
+    return $text;
   }
-  return substr($name, 0, 255);
+  $text = mb_substr($text, 0, $max, 'UTF-8');
+  return rtrim($text);
 }
 
 /**
@@ -954,10 +988,12 @@ function community_plus_clean_caption($text, $allow_html, $max=0)
   {
     $text = strip_tags($text, '<b><strong><em><i>');
     $text = preg_replace('#<(/?)(b|strong|em|i)\b[^>]*>#i', '<$1$2>', $text);
+    // the allowed tags have no attributes: every double quote is text
+    $text = community_plus_no_quotes($text);
   }
-  if ($max > 0 and mb_strlen($text, 'UTF-8') > $max)
+  if ($max > 0)
   {
-    $text = rtrim(mb_substr($text, 0, $max, 'UTF-8'));
+    $text = community_plus_cut($text, $max);
   }
   return '' === $text ? null : $text;
 }
@@ -971,10 +1007,7 @@ function community_plus_clean_caption($text, $allow_html, $max=0)
 function community_plus_clean_author($text)
 {
   $text = trim(preg_replace('/\s+/u', ' ', strip_tags((string)$text)));
-  if (mb_strlen($text, 'UTF-8') > 255)
-  {
-    $text = rtrim(mb_substr($text, 0, 255, 'UTF-8'));
-  }
+  $text = community_plus_cut(community_plus_no_quotes($text), 255);
   return '' === $text ? null : $text;
 }
 
@@ -1197,4 +1230,16 @@ function community_plus_valid_album_target($cat_id, $album_chain, $parent_id, $p
     return $is_admin;
   }
   return !in_array((int)$cat_id, array_map('intval', $parent_chain));
+}
+
+/**
+ * Data for a script block of the page: like json_encode(), but "<", ">",
+ * "&" and quotes are escaped, so that no text can end the <script> block.
+ *
+ * @param mixed $value
+ * @return string
+ */
+function community_plus_js($value)
+{
+  return json_encode($value, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
 }

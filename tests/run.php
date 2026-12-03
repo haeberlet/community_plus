@@ -510,6 +510,13 @@ check('caption: limited length', 'abc', community_plus_clean_caption('abcdef', f
 check('caption: lines stay', "a\nb", community_plus_clean_caption("a\r\nb", false));
 check('author: one line, no tags', 'Anna Krüger', community_plus_clean_author("<b>Anna</b>\n  Krüger "));
 check('author: empty is null', null, community_plus_clean_author(' '));
+check('caption: double quotes cannot end an attribute', "T\u{201C} onmouseover=\u{201D}alert(1)", community_plus_clean_caption('T" onmouseover="alert(1)', false));
+check('caption: admins with HTML keep quotes', '<a href="x">y</a>', community_plus_clean_caption('<a href="x">y</a>', true));
+check('author: double quotes become typographic', "Anna \u{201C}Nanni\u{201D} K.", community_plus_clean_author('Anna "Nanni" K.'));
+check('album name: double quotes', "XSS\u{201C} x=\u{201D}", community_plus_clean_album_name('XSS" x="'));
+check('album name: apostrophe stays', "Anna's Fotos", community_plus_clean_album_name("Anna's Fotos"));
+check('cut: long text', 'abc', community_plus_cut('abcdef', 3));
+check('cut: short text unchanged', 'abc', community_plus_cut('abc', 5));
 
 // --- permalinks (KONZEPT.md 8, 12.10) -----------------------------------------
 

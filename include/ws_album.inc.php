@@ -434,7 +434,7 @@ function community_plus_fill_ranks($cat_id)
 
   $row = query2array('SELECT image_order FROM '.CATEGORIES_TABLE.' WHERE id = '.(int)$cat_id.';');
   $order = trim((string)$row[0]['image_order']);
-  if ('' === $order or 'rank asc' == strtolower($order))
+  if ('' === $order or 'manual' == community_plus_album_order_key($order))
   {
     $order = trim(preg_replace('/^\s*ORDER\s+BY\s+/i', '', $conf['order_by']));
   }
@@ -671,7 +671,7 @@ function community_plus_ws_album_ranks_set($params, &$service)
   {
     mass_updates(IMAGE_CATEGORY_TABLE, array('primary' => array('category_id', 'image_id'), 'update' => array('rank')), $rows);
   }
-  single_update(CATEGORIES_TABLE, array('image_order' => 'rank ASC'), array('id' => $cat_id));
+  single_update(CATEGORIES_TABLE, array('image_order' => '`rank` ASC'), array('id' => $cat_id));
   pwg_unset_session_var('image_order');
   pwg_activity('album', $cat_id, 'edit');
   return array('order' => 'manual');

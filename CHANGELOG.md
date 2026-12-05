@@ -174,6 +174,11 @@
 
 ### Fixes
 
+- MySQL 8: albums created or arranged by Community Plus could not be opened
+  (SQL error near 'ASC', blank page), because the manual order was stored as
+  `rank ASC` and MySQL 8 reserves the word rank. It is stored as the core does,
+  `` `rank` ASC``; the update to 0.3.1 corrects existing albums.
+
 - Names, titles, descriptions and authors typed by members, and those read
   from uploaded files, can no longer break out of HTML attributes of the
   themes (stored XSS, e.g. in the alt text of an album tile): a straight double

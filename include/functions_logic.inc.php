@@ -1123,7 +1123,8 @@ function community_plus_permalink_free($wanted, $parent, $taken)
 function community_plus_album_orders()
 {
   return array(
-    'manual' => 'rank ASC',
+    // quoted as the core does: MySQL 8 reserves the word rank
+    'manual' => '`rank` ASC',
     'date_asc' => 'date_creation ASC',
     'date_desc' => 'date_creation DESC',
     'title' => 'name ASC',
@@ -1140,12 +1141,14 @@ function community_plus_album_orders()
  */
 function community_plus_album_order_key($image_order)
 {
-  $image_order = trim(preg_replace('/\s+/', ' ', (string)$image_order));
+  // with or without the quotes around rank (core and older versions)
+  $image_order = trim(preg_replace('/\s+/', ' ', str_replace('`', '', (string)$image_order)));
   if ('' === $image_order)
   {
     return 'default';
   }
-  $key = array_search(strtolower($image_order), array_map('strtolower', community_plus_album_orders()));
+  $orders = array_map(function ($o) { return strtolower(str_replace('`', '', $o)); }, community_plus_album_orders());
+  $key = array_search(strtolower($image_order), $orders);
   return false === $key ? 'other' : $key;
 }
 

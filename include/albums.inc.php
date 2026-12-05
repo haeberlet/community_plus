@@ -26,7 +26,8 @@ function community_plus_create_album($name, $parent_id, $owner_id)
   }
   $cat_id = (int)$created['id'];
 
-  single_update(CATEGORIES_TABLE, array('image_order' => 'rank ASC'), array('id' => $cat_id));
+  // quoted as the core does: MySQL 8 reserves the word rank
+  single_update(CATEGORIES_TABLE, array('image_order' => '`rank` ASC'), array('id' => $cat_id));
   community_plus_write_acl($cat_id, community_plus_subject_key('user', $owner_id), COMMUNITY_PLUS_ROLE_OWNER);
   invalidate_user_cache();
 

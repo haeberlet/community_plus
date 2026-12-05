@@ -545,6 +545,8 @@ check('permalink free: no parent', 'x-3', community_plus_permalink_free('x', '',
 // --- order of an album (12.12) -------------------------------------------------------
 
 check('order: manual', 'manual', community_plus_album_order_key('rank ASC'));
+check('order: manual as the core writes it', 'manual', community_plus_album_order_key('`rank` ASC'));
+check('order: manual is stored quoted (MySQL 8)', '`rank` ASC', community_plus_album_orders()['manual']);
 check('order: case and spaces', 'date_desc', community_plus_album_order_key(' date_creation  desc'));
 check('order: gallery default', 'default', community_plus_album_order_key(null));
 check('order: chosen by an admin', 'other', community_plus_album_order_key('hit DESC'));

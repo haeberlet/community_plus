@@ -61,6 +61,10 @@ CREATE TABLE IF NOT EXISTS `'.$this->tables['added'].'` (
 )
 ;');
 
+    // up to 0.3.0: manual order stored as "rank ASC", which MySQL 8 refuses
+    // (rank is a reserved word there); the core writes "`rank` ASC"
+    pwg_query('UPDATE '.CATEGORIES_TABLE.' SET image_order = \'`rank` ASC\' WHERE image_order = \'rank ASC\';');
+
     // home album of each user (7.1)
     pwg_query('
 CREATE TABLE IF NOT EXISTS `'.$this->tables['user_album'].'` (

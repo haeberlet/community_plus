@@ -217,6 +217,18 @@ html.community-plus-noscroll { overflow: hidden; }
   position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; pointer-events: none;
   background: rgba(47, 111, 219, .12); border: 3px dashed #2f6fdb; font: 600 18px/1.4 system-ui, sans-serif; color: #1f2328;
 }
+/* the progress at the bottom of the screen while the area is scrolled out of view */
+.community-plus-toast.community-plus-upload-float {
+  --cp-line: rgba(127, 127, 127, .35); --cp-accent: #2f6fdb;
+  flex-wrap: wrap; align-items: center; gap: 4px 14px; width: min(440px, calc(100% - 32px)); padding-top: 4px; padding-bottom: 8px;
+}
+.community-plus-upload-float.community-plus-dark { --cp-accent: #5b9cff; }
+.community-plus-upload-float[hidden] { display: none; }
+.community-plus-upload-float .community-plus-upload-count { flex: 1; font-weight: 600; }
+.community-plus-upload-float .community-plus-upload-cancel { min-height: 44px; padding: 0 4px; color: var(--cp-accent); }
+.community-plus-upload-float .community-plus-upload-cancel:disabled { opacity: .5; cursor: default; }
+.community-plus-upload-float .community-plus-upload-bar { flex-basis: 100%; height: 4px; border-radius: 2px; background: var(--cp-line); overflow: hidden; }
+.community-plus-upload-float .community-plus-upload-bar span { display: block; height: 100%; width: 0; background: var(--cp-accent); transition: width .3s; }
 .community-plus-drop.community-plus-dark { background: rgba(91, 156, 255, .14); border-color: #5b9cff; color: #e6e7e9; }
 .community-plus-drop > div { background: rgba(255, 255, 255, .92); padding: 14px 20px; border-radius: 10px; }
 .community-plus-drop.community-plus-dark > div { background: rgba(27, 29, 32, .92); }
@@ -254,12 +266,46 @@ li:not(:has(.community-plus-tb)) + li:has(.community-plus-tb)::before,
 .categoryActions .community-plus-tb { vertical-align: top; height: 26px; min-width: 28px; padding: 0 4px !important; box-sizing: border-box; }
 .community-plus-theme-modus .categoryActions .community-plus-tb { height: 23px; }
 .categoryActions .community-plus-tb .pwg-button-text { display: none; }
+/* Bootstrap Darkroom, the toolbar folded into its menu button (below 992px, or by js/fit.js when it
+   does not fit on one line): every button a line with its name, like those of the theme, which
+   hides .pwg-button-text everywhere; the line before "Select" goes across */
+@media (max-width: 991.98px) {
+  .navbar-expand-lg .navbar-nav .community-plus-tb { display: flex !important; justify-content: flex-start; }
+  .navbar-expand-lg .navbar-nav .community-plus-tb .pwg-button-text { display: inline; }
+  .navbar-expand-lg .navbar-nav .community-plus-tb .community-plus-icon { width: 1.25em; height: 1.25em; }
+  .navbar-expand-lg .navbar-nav li:not(:has(.community-plus-tb)) + li:has(.community-plus-tb) { margin: 9px 0 0; }
+  .navbar-expand-lg .navbar-nav li:not(:has(.community-plus-tb)) + li:has(.community-plus-tb)::before { left: 0; top: -5px; width: 100%; height: 1px; margin-top: 0; }
+}
+/* the open menu (js/fit.js): a sheet from below the toolbar to the bottom of the screen that
+   covers the photos and scrolls in itself; in the page, a long menu could not be scrolled to its
+   end below the toolbar, which stays at the top (sticky-top), and taps went to the photos */
+/* the theme moves the toolbar into a layer of its own (translate3d), which would hold the sheet */
+.navbar-contextual.community-plus-menu-open { -webkit-transform: none !important; transform: none !important; }
+.community-plus-menu-open .navbar-collapse {
+  position: fixed; z-index: 1035; left: 0; right: 0; top: var(--cp-menu-top, 0px); bottom: 0; height: auto !important;
+  padding: 0 var(--cp-menu-pad, 16px) 16px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  background: var(--cp-menu-bg, #fff); box-shadow: 0 12px 24px rgba(0, 0, 0, .25);
+}
+.community-plus-fold .navbar-nav .community-plus-tb { display: flex !important; justify-content: flex-start; }
+.community-plus-fold .navbar-nav .community-plus-tb .pwg-button-text,
+.community-plus-fold .navbar-nav .d-lg-none { display: inline !important; }
+.community-plus-fold .navbar-nav .community-plus-tb .community-plus-icon { width: 1.25em; height: 1.25em; }
+.community-plus-fold .navbar-nav li:not(:has(.community-plus-tb)) + li:has(.community-plus-tb) { margin: 9px 0 0; }
+.community-plus-fold .navbar-nav li:not(:has(.community-plus-tb)) + li:has(.community-plus-tb)::before { left: 0; top: -5px; width: 100%; height: 1px; margin-top: 0; }
 
 /* Selection mode (KONZEPT.md 12.3): the header of the theme becomes the selection header */
 .community-plus-selul > li:not(.community-plus-selli) { display: none !important; }
 .community-plus-selli[hidden] { display: none !important; }
 .community-plus-selli { list-style: none; display: inline-flex; align-items: center; }
 .community-plus-selhead .navbar-collapse { display: flex !important; flex-basis: auto; }
+/* Bootstrap Darkroom: what does not fit goes to the next line, in this order: path, count, actions
+   with "Done" at the right; also below 992px, where the theme would fold the toolbar */
+.community-plus-selhead .navbar-brand { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; max-width: 100%; white-space: normal; }
+.community-plus-selhead .navbar-brand .community-plus-selline { margin-left: 0; }
+.community-plus-selhead .navbar-brand .nav-breadcrumb { min-width: 0; max-width: 100%; }
+.community-plus-selhead .navbar-toggler { display: none; }
+.community-plus-selhead .navbar-collapse { margin-left: auto; }
+.community-plus-selhead .navbar-collapse .navbar-nav { flex-direction: row; flex-wrap: nowrap; align-items: center; }
 .community-plus-selhead .nb_items { display: none; }
 .community-plus-stick { position: sticky; top: 0; z-index: 1000; }
 .community-plus-selline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 0; margin-left: 12px; font-size: 14px; font-weight: normal; }
@@ -316,7 +362,9 @@ html.community-plus-selecting .community-plus-thumb.community-plus-on > .wrap1 .
 }
 /* Bootstrap Darkroom, list view: the photo floats left of the text; the link stays as in the theme,
    circle and labels take the corner of the card, which is the corner of the photo */
-.community-plus-imgwrap:has(> img.card-img-left) { display: inline; position: static; }
+/* (also when the theme gives the link position: relative, e.g. for its ripple effect: as an
+   inline-block it would have no height, and the photo would show in full size) */
+.community-plus-imgwrap:has(> img.card-img-left), .community-plus-inlinewrap:has(> img.card-img-left) { display: inline; position: static; }
 /* the default theme and Elegant give every span in .thumbnails the width of the thumbnails */
 .thumbnails .community-plus-check { width: 24px; }
 .thumbnails .community-plus-label, .thumbnails .community-plus-tacts { width: auto; }

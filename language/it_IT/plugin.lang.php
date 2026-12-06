@@ -62,7 +62,6 @@ $lang['1 photo was already in the gallery and was added to this album.'] = '1 fo
 $lang['%d photos were already in the gallery and were added to this album.'] = '%d foto erano già nella galleria e sono state aggiunte a questo album.';
 $lang['1 file skipped:'] = '1 file saltato:';
 $lang['%d files skipped:'] = '%d file saltati:';
-$lang['View (new photos)'] = 'Vedi';
 $lang['file format not supported'] = 'formato di file non supportato';
 $lang['not a readable picture'] = 'non è un’immagine leggibile';
 $lang['already in this album'] = 'già in questo album';

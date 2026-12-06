@@ -25,7 +25,7 @@
   }
 
   function place() {
-    var r = btn.getBoundingClientRect(), w = Math.min(320, window.innerWidth - 32);
+    var r = (window.communityPlusAnchor || function (b) { return b; })(btn).getBoundingClientRect(), w = Math.min(320, window.innerWidth - 32);
     pop.style.width = w + 'px';
     pop.style.left = Math.max(16, Math.min(r.right - w, window.innerWidth - w - 16)) + 'px';
     pop.style.top = (r.bottom + 6) + 'px';

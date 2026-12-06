@@ -60,6 +60,14 @@ function community_plus_icon($name, $size=20)
  */
 function community_plus_toolbar_button($id, $icon, $label)
 {
+  global $template;
+
+  // Bootstrap Darkroom: a toolbar too long for one line folds into the menu button
+  $template->func_combine_script(array(
+    'id' => 'community_plus_fit',
+    'load' => 'footer',
+    'path' => 'plugins/'.COMMUNITY_PLUS_ID.'/js/fit.js',
+    ));
   return '<a href="#" id="'.$id.'" class="nav-link pwg-state-default pwg-button community-plus-tb" title="'.htmlspecialchars($label).'" rel="nofollow">'
     .community_plus_icon($icon)
     .'<span class="pwg-button-text d-lg-none ml-2">'.$label.'</span></a>';
@@ -178,7 +186,6 @@ function community_plus_index_album_buttons($cat_id)
         'addedMany' => l10n('%d photos were already in the gallery and were added to this album.'),
         'skippedOne' => l10n('1 file skipped:'),
         'skippedMany' => l10n('%d files skipped:'),
-        'view' => l10n('View (new photos)'),
         'close' => l10n('Close'),
         'reasons' => array(
           'format' => l10n('file format not supported'),

@@ -125,6 +125,12 @@ Drag photos to their place, move a selection to the beginning or the end.
    installed, look at the preview of the takeover, then take it over.
 4. Deactivate Community. It should not run next to Community Plus.
 
+## Known limitations
+
+- Photos from an iPhone or iPad have no author, and screenshots have no date
+  either; the files contain none. Community Plus does not fill them in. Who
+  contributed a photo is shown on the photo page anyway.
+
 ## License
 
 Copyright (C) 2026 Tilmann Haeberle

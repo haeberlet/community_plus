@@ -64,15 +64,17 @@
 - "Upload" in the toolbar for everybody with at least "contribute": opens the file
   selection at once; files can also be dropped on the album page. Files go up one
   after the other, sorted by name (2 before 10), in chunks of 4 MB, with
-  placeholders and progress above the photos. The photos keep the order of the
-  file names, e.g. of a numbered export from Lightroom.
+  placeholders and progress above the photos; while these are scrolled out of
+  view, a small bar at the bottom of the screen shows the progress with
+  "Cancel". The photos keep the order of the file names, e.g. of a numbered
+  export from Lightroom.
 - Title, description, author and date come from the file only; the XMP title of
   Lightroom is read as well.
 - A file already in the gallery is not uploaded twice: an own photo, or one of
   others with "manage", is added to the album; otherwise it is skipped with a
   note. Works also after a conversion to WebP (own checksum of the original).
 - A message at the end names uploaded, added and skipped files with the reason;
-  new photos are briefly highlighted.
+  the page stays where it was, and new photos in view are briefly highlighted.
 
 ### Selection mode
 
@@ -184,6 +186,23 @@
   themes (stored XSS, e.g. in the alt text of an album tile): a straight double
   quote becomes a typographic one. Data for the scripts of the pages is
   escaped so that no text can end a script block.
+- Bootstrap Darkroom: in the menu button on phones and tablets the buttons of
+  Community Plus show their names, and the line before them goes across. When
+  the toolbar does not fit on one line (e.g. an iPad held across with a long
+  album path), it folds into the menu button instead of cutting off buttons.
+  The open menu covers the photos down to the bottom of the screen and scrolls
+  in itself; choosing an entry closes it, and small windows such as "Share"
+  and "New sub-album" open below the menu button.
+- Bootstrap Darkroom, selection mode on phones and tablets, and with a long
+  album path: what does not fit goes to the next line (path, count, actions
+  with "Done" at the right) instead of standing one below the other or on
+  top of each other.
+- Bootstrap Darkroom, list view: a page opened in the list view showed the
+  photos in full size, higher than their row, when the theme gives the link of
+  the photo a position (ripple effect).
+- Photo page: opening a sub-album in the album picker no longer closes it; the
+  picker stays open when a phone changes the height of the window while
+  scrolling.
 - Dragging a photo within the page no longer opens the upload; only files from
   outside the browser do.
 - The icons of Community Plus stand on one line with those of Modus and

@@ -3,12 +3,14 @@
  * A click on the button opens the file selection at once; files can also be
  * dropped on the page. The files go up one after the other, sorted by name
  * (2 before 10), in chunks; placeholders with progress appear above the
- * photos. At the end the page reloads and a message names skipped files.
+ * photos; while they are scrolled out of view, a small bar at the bottom of
+ * the screen shows the progress. At the end the page reloads where it was and
+ * a message names skipped files; new photos in view light up briefly.
  */
 (function () {
   'use strict';
 
-  var cfg, btn, input, area, overlay, busy = false, cancelled = false, KEY = 'communityPlusUploadDone';
+  var cfg, btn, input, area, floater, overlay, busy = false, cancelled = false, KEY = 'communityPlusUploadDone';
 
   function t(key) {
     var s = cfg.text[key] || key, args = Array.prototype.slice.call(arguments, 1);
@@ -54,9 +56,35 @@
       var content = document.getElementById('content') || document.querySelector('main') || document.body;
       content.insertBefore(area, content.firstChild);
     }
-    area.querySelector('.community-plus-upload-cancel').addEventListener('click', function () {
-      cancelled = true;
-      this.disabled = true;
+
+    // the same line at the bottom of the screen while the one above the photos is out of view
+    floater = document.createElement('div');
+    floater.className = 'community-plus-toast community-plus-upload-float' + (isDark() ? ' community-plus-dark' : '');
+    floater.setAttribute('role', 'status');
+    floater.hidden = true;
+    floater.innerHTML = area.querySelector('.community-plus-upload-head').innerHTML;
+    document.body.appendChild(floater);
+    var queued = false;
+    function place() {
+      queued = false;
+      if (!floater) { return; }
+      var r = area.querySelector('.community-plus-upload-head').getBoundingClientRect(), top = 0;
+      Array.prototype.forEach.call(document.querySelectorAll('.sticky-top, .fixed-top'), function (bar) {
+        var b = bar.getBoundingClientRect();
+        if (b.top <= 0 && b.bottom > top) { top = b.bottom; }
+      });
+      floater.hidden = r.bottom > top && r.top < window.innerHeight;
+    }
+    function queue() { if (!queued) { queued = true; requestAnimationFrame(place); } }
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    place();
+
+    Array.prototype.forEach.call(document.querySelectorAll('.community-plus-upload-cancel'), function (b) {
+      b.addEventListener('click', function () {
+        cancelled = true;
+        Array.prototype.forEach.call(document.querySelectorAll('.community-plus-upload-cancel'), function (x) { x.disabled = true; });
+      });
     });
   }
 
@@ -132,10 +160,11 @@
     makeArea();
     var summary = { uploaded: 0, added: 0, ids: [], skipped: [] };
     var tiles = files.map(tile), done = 0, total = files.length;
-    var countEl = area.querySelector('.community-plus-upload-count'), bar = area.querySelector('.community-plus-upload-bar span');
     function head() {
-      countEl.textContent = t('progress', Math.min(done + 1, total), total);
-      bar.style.width = Math.round(done / total * 100) + '%';
+      [area, floater].forEach(function (box) {
+        box.querySelector('.community-plus-upload-count').textContent = t('progress', Math.min(done + 1, total), total);
+        box.querySelector('.community-plus-upload-bar span').style.width = Math.round(done / total * 100) + '%';
+      });
     }
     head();
 
@@ -197,12 +226,10 @@
       var re = new RegExp('picture\\.php\\?/' + id + '(/|$)');
       Array.prototype.forEach.call(document.querySelectorAll('a[href*="picture.php?/' + id + '"]'), function (a) {
         // only visible thumbnails: themes also keep hidden links, e.g. for the slideshow
+        // (Bootstrap Darkroom keeps those of the slideshow in a box without height)
         if (re.test(a.getAttribute('href')) && a.offsetParent !== null) {
           var box = a.closest('.card, li, .col-outer') || a;
-          if (found.indexOf(box) < 0) {
-            box.classList.add('community-plus-new-photo');
-            found.push(box);
-          }
+          if (found.indexOf(box) < 0 && box.getBoundingClientRect().height > 0) { found.push(box); }
         }
       });
     });
@@ -219,16 +246,16 @@
         }).join('') + '</ul>';
     }
     html += '</div>';
-    if (found.length) { html += '<button type="button" data-cp="view">' + esc(t('view')) + '</button>'; }
     html += '<button type="button" data-cp="close" aria-label="' + esc(t('close')) + '">✕</button>';
     toast.innerHTML = html;
     document.body.appendChild(toast);
     toast.addEventListener('click', function (e) {
       var b = e.target.closest('[data-cp]');
-      if (!b) { return; }
-      if (b.getAttribute('data-cp') === 'view' && found[0]) { found[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-      if (b.getAttribute('data-cp') === 'close') { toast.remove(); }
+      if (b && b.getAttribute('data-cp') === 'close') { toast.remove(); }
     });
+    // after the browser has put the page back where it was; the page is not moved
+    function light() { found.forEach(function (box) { box.classList.add('community-plus-new-photo'); }); }
+    if (document.readyState === 'complete') { setTimeout(light, 0); } else { window.addEventListener('load', function () { setTimeout(light, 0); }); }
   }
 
   // --- start ------------------------------------------------------------------

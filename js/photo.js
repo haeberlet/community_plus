@@ -335,11 +335,12 @@
 
   // --- hand over (12.7) ---------------------------------------------------------------
 
-  var popBtn = null;
+  var popBtn = null, popPlace = null;
   function closePop(focusBack) {
     if (!pop) { return; }
     pop.remove();
     pop = null;
+    popPlace = null;
     var b = popBtn;
     popBtn = null;
     if (b && document.body.contains(b)) { b.setAttribute('aria-expanded', 'false'); if (focusBack) { b.focus(); } }
@@ -361,11 +362,14 @@
     document.body.appendChild(pop);
     popBtn = btn;
     btn.setAttribute('aria-expanded', 'true');
-    var r = btn.getBoundingClientRect(), w = Math.min(360, window.innerWidth - 32);
-    pop.style.width = w + 'px';
-    pop.style.left = Math.min(Math.max(16, r.right - w), window.innerWidth - w - 16) + 'px';
-    pop.style.top = (r.bottom + 6) + 'px';
-    pop.style.maxHeight = Math.max(240, Math.min(560, window.innerHeight - r.bottom - 22)) + 'px';
+    popPlace = function () {
+      var r = (window.communityPlusAnchor || function (b) { return b; })(btn).getBoundingClientRect(), w = Math.min(360, window.innerWidth - 32);
+      pop.style.width = w + 'px';
+      pop.style.left = Math.min(Math.max(16, r.right - w), window.innerWidth - w - 16) + 'px';
+      pop.style.top = (r.bottom + 6) + 'px';
+      pop.style.maxHeight = Math.max(240, Math.min(560, window.innerHeight - r.bottom - 22)) + 'px';
+    };
+    popPlace();
     var input = pop.querySelector('input'), list = pop.querySelector('.community-plus-plist'), mine = pop;
     input.focus();
     pop.addEventListener('keydown', function (e) {
@@ -426,6 +430,7 @@
       pop.style.maxHeight = Math.max(200, Math.min(420, r.top - 22)) + 'px';
       pop.style.top = Math.max(8, r.top - pop.offsetHeight - 6) + 'px';
     }
+    popPlace = place;
     place();
     input.focus();
     post('communityPlus.members.list', {}).then(function (res) {
@@ -567,11 +572,16 @@
     bind(remove, runRemove);
     bind(del, runDelete);
     document.addEventListener('keydown', onKey, true);
+    // checked before the click is handled: opening a sub-album in the picker
+    // draws the list anew, and the clicked element is then no longer in it
     document.addEventListener('click', function (e) {
-      if (pop && !pop.contains(e.target)) { closePop(); }
-    });
+      if (pop && !pop.contains(e.target) && !(popBtn && popBtn.contains(e.target))) { closePop(); }
+    }, true);
     window.addEventListener('pagehide', flushOnLeave);
-    window.addEventListener('resize', function () { closePop(); });
+    // phones change the height of the window while scrolling: the small window stays
+    function replace() { if (popPlace) { popPlace(); } }
+    window.addEventListener('resize', replace);
+    window.addEventListener('scroll', replace, { passive: true });
     // the panel stays open while paging in this album (12.6)
     if (edit && read(OPEN) === String(cfg.catId)) { openPanel(false); }
   }

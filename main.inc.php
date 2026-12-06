@@ -1,7 +1,7 @@
 <?php
 /*
 Plugin Name: Community Plus
-Version: 0.3.1
+Version: 0.3.2
 Description: Members manage photos and albums through roles at albums, without admin rights. An independent plugin that replaces Community; not by the authors of Community.
 Plugin URI:
 Author: Tilmann Haeberle

@@ -28,6 +28,21 @@ rm -f "$archive"
 
 git archive --format=zip --worktree-attributes --prefix="${plugin_id}/" -o "$archive" HEAD
 
+# Every file gets the time of the last commit that changed it, not the time of
+# HEAD, so that an upload of only newer files (FileZilla) skips unchanged ones.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+unzip -q "$archive" -d "$tmp"
+while IFS= read -r entry; do
+  path="${entry#"${plugin_id}"/}"
+  path="${path%/}"
+  time="$(git log -1 --format=%ct HEAD -- "${path:-.}")"
+  perl -e 'utime $ARGV[0], $ARGV[0], $ARGV[1] or die "$ARGV[1]: $!\n"' "$time" "$tmp/$entry"
+done < <(unzip -Z1 "$archive" | sort -r)
+rm -f "$archive"
+(cd "$tmp" && zip -qr "$OLDPWD/$archive" "$plugin_id")
+git rev-parse HEAD | zip -qz "$archive"
+
 # nothing but the plugin folder, and none of the development files
 content="$(unzip -Z1 "$archive")"
 if echo "$content" | grep -qvE "^${plugin_id}/"; then

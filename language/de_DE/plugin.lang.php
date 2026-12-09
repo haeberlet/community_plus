@@ -24,6 +24,7 @@ $lang['already listed'] = 'schon eingetragen';
 $lang['already owner'] = 'hat schon Eigentümer';
 $lang['has %s from above'] = 'hat %s von oben';
 $lang['No member and no group found'] = 'Kein Mitglied und keine Gruppe gefunden';
+$lang['1 member'] = '1 Mitglied';
 $lang['%d members'] = '%d Mitglieder';
 $lang['Upload'] = 'Hochladen';
 $lang['Album name'] = 'Albumname';

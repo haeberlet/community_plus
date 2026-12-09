@@ -120,7 +120,7 @@
   // groups: number, "you belong to it", and when the settings show them the
   // names to open (question 17)
   function groupSub(e, attr) {
-    var more = esc(t('members', e.count)) + (e.mine ? ' · ' + esc(t('belongs')) : '');
+    var more = esc(e.count === 1 ? t('memberOne') : t('members', e.count)) + (e.mine ? ' · ' + esc(t('belongs')) : '');
     if (!e.people || !e.people.length) { return '<span class="community-plus-sub">· ' + more + '</span>'; }
     return '<button type="button" class="community-plus-sub community-plus-gm" data-' + attr + '="' + esc(e.subject) + '" aria-expanded="' + !!openGroups[e.subject] + '" title="' + esc(t('showMembers')) + '">· ' + more + svg(I.chev, 14) + '</button>';
   }
@@ -174,7 +174,7 @@
     hl = 0;
     box.innerHTML = list.length ? list.map(function (c) {
       var why = c.there ? t('already') : c.start_role === null ? t('hasOwner') : c.inherited ? t('hasFromAbove', cfg.roles[c.inherited].name) : '';
-      var extra = c.type === 'all' ? ' · ' + t('everyMember') : c.type === 'group' ? ' · ' + t('members', c.count) + (c.mine ? ' · ' + t('belongs') : '') : '';
+      var extra = c.type === 'all' ? ' · ' + t('everyMember') : c.type === 'group' ? ' · ' + (c.count === 1 ? t('memberOne') : t('members', c.count)) + (c.mine ? ' · ' + t('belongs') : '') : '';
       var heading = '';
       if (c.type !== last && c.type !== 'all') { heading = '<div class="community-plus-sh">' + esc(t(c.type === 'group' ? 'groups' : 'people')) + '</div>'; }
       last = c.type;

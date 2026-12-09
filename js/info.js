@@ -46,7 +46,7 @@
   }
 
   function entry(e) {
-    var count = e.type === 'group' && e.count !== null ? esc(t('members', e.count)) : '';
+    var count = e.type === 'group' && e.count !== null ? esc(e.count === 1 ? t('memberOne') : t('members', e.count)) : '';
     var group = '';
     if (e.type === 'group') {
       var more = count + (e.mine ? ' · ' + esc(t('belongs')) : '');

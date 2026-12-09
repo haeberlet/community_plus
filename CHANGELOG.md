@@ -217,6 +217,7 @@
 - Bootstrap Darkroom, list view: photos stand next to their text again, also
   outside the selection mode; circle and frame sit at the photo and the card.
 - After deleting one photo the message says "1 photo deleted from all albums."
+- A group with one member shows "1 member" in "Rights" and "View rights".
 - The number of members of a group, the "Upload" tooltip and "Album name" are
   translated in the gallery too (the texts were only in the admin language
   files of the core).

@@ -24,6 +24,7 @@ $lang['already listed'] = 'già inserito';
 $lang['already owner'] = 'già proprietario';
 $lang['has %s from above'] = 'ha %s ereditato';
 $lang['No member and no group found'] = 'Nessun membro né gruppo trovato';
+$lang['1 member'] = '1 membro';
 $lang['%d members'] = '%d membri';
 $lang['Upload'] = 'Carica';
 $lang['Album name'] = 'Nome dell’album';

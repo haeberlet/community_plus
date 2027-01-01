@@ -727,6 +727,42 @@ function community_plus_valid_upload_id($id)
 }
 
 /**
+ * Whether the content of an uploaded file fits the extension of its name,
+ * e.g. no PNG named ".jpg". Piwigo 17 refuses such a file with an error that
+ * ends the request; Community Plus refuses it before, with a reason, on
+ * Piwigo 16 too. Like the core, an extension without known types passes.
+ *
+ * @param string $name file name
+ * @param string|false $mime type of the content (finfo)
+ * @param array|null $types extension => types, $conf['mime_types_for_ext']
+ *   of Piwigo 17; null for the same list for pictures as Piwigo 17
+ * @return bool
+ */
+function community_plus_extension_fits($name, $mime, $types=null)
+{
+  if (!is_array($types))
+  {
+    $types = array(
+      'jpg' => array('image/jpeg'),
+      'jpeg' => array('image/jpeg'),
+      'png' => array('image/png'),
+      'gif' => array('image/gif'),
+      'webp' => array('image/webp'),
+      'tif' => array('image/tiff'),
+      'tiff' => array('image/tiff'),
+      'heic' => array('image/heic', 'image/heif'),
+      );
+  }
+  $dot = strrpos((string)$name, '.');
+  $ext = false === $dot ? '' : strtolower(substr($name, $dot + 1));
+  if (!isset($types[$ext]))
+  {
+    return true;
+  }
+  return in_array($mime, (array)$types[$ext], true);
+}
+
+/**
  * What a member may do with a photo (KONZEPT.md 5.2, 7.3, 7.4):
  * - "remove" from the current album and "move" out of it need "delete"
  *   there: own contributions with "contribute", others with "manage";

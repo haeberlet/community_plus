@@ -190,6 +190,7 @@ function community_plus_index_album_buttons($cat_id)
         'reasons' => array(
           'format' => l10n('file format not supported'),
           'invalid' => l10n('not a readable picture'),
+          'mismatch' => l10n('file name extension does not match the content'),
           'already_here' => l10n('already in this album'),
           'exists' => l10n('already in the gallery, contribution by %s'),
           'cancelled' => l10n('cancelled'),

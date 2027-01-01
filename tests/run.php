@@ -409,6 +409,15 @@ check('no role, no adding', 'skip', community_plus_duplicate_decision(false, tru
 check('valid upload id', true, community_plus_valid_upload_id('a1b2c3d4e5f6a7b8'));
 check('upload id too short', false, community_plus_valid_upload_id('abc'));
 check('upload id with path', false, community_plus_valid_upload_id('../../etc/passwd0000'));
+check('extension fits: JPEG named .jpg', true, community_plus_extension_fits('a.jpg', 'image/jpeg'));
+check('extension fits: upper case .JPG', true, community_plus_extension_fits('IMG_1.JPG', 'image/jpeg'));
+check('extension fits: JPEG named .jpeg', true, community_plus_extension_fits('a.b.jpeg', 'image/jpeg'));
+check('extension fits: PNG named .jpg', false, community_plus_extension_fits('shot.jpg', 'image/png'));
+check('extension fits: WebP named .jpg', false, community_plus_extension_fits('web.jpg', 'image/webp'));
+check('extension fits: JPEG named .png', false, community_plus_extension_fits('a.png', 'image/jpeg'));
+check('extension fits: no type found', false, community_plus_extension_fits('a.jpg', false));
+check('extension fits: list of Piwigo 17', false, community_plus_extension_fits('a.gif', 'image/png', array('gif' => array('image/gif'))));
+check('extension fits: unknown extension passes like in the core', true, community_plus_extension_fits('a.xyz', 'image/png'));
 
 // --- actions on photos (KONZEPT.md 5.2, 5.3, 5.4, 7.3, 7.4, 12.3) ----------------------
 

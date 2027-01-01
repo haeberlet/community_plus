@@ -73,6 +73,10 @@
 - A file already in the gallery is not uploaded twice: an own photo, or one of
   others with "manage", is added to the album; otherwise it is skipped with a
   note. Works also after a conversion to WebP (own checksum of the original).
+- A picture whose content does not match the extension of its name (e.g. a PNG
+  or WebP named ".jpg") is skipped with the reason "file name extension does not
+  match the content", the same check as in Piwigo 17; Piwigo 17 itself would end
+  the upload with an error.
 - A message at the end names uploaded, added and skipped files with the reason;
   the page stays where it was, and new photos in view are briefly highlighted.
 

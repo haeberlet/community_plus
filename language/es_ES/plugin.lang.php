@@ -65,6 +65,7 @@ $lang['1 file skipped:'] = '1 archivo omitido:';
 $lang['%d files skipped:'] = '%d archivos omitidos:';
 $lang['file format not supported'] = 'formato de archivo no admitido';
 $lang['not a readable picture'] = 'no es una imagen legible';
+$lang['file name extension does not match the content'] = 'la extensión del archivo no corresponde al contenido';
 $lang['already in this album'] = 'ya está en este álbum';
 $lang['already in the gallery, contribution by %s'] = 'ya está en la galería, aportación de %s';
 $lang['cancelled'] = 'cancelado';

@@ -161,10 +161,20 @@ function community_plus_ws_images_upload($params, &$service)
   }
 
   // last chunk: the whole file is there
-  if (false === @getimagesize($part))
+  $size = @getimagesize($part);
+  if (false === $size)
   {
     @unlink($part);
     return array('status' => 'skipped', 'reason' => 'invalid');
+  }
+  // the same check as add_uploaded_file() of Piwigo 17 (finfo), before it
+  // can end the request with an error
+  $mime = function_exists('finfo_open') ? finfo_file(finfo_open(FILEINFO_MIME_TYPE), $part) : $size['mime'];
+  $types = isset($conf['mime_types_for_ext']) ? $conf['mime_types_for_ext'] : null;
+  if (!community_plus_extension_fits($name, $mime, $types))
+  {
+    @unlink($part);
+    return array('status' => 'skipped', 'reason' => 'mismatch');
   }
   $md5 = md5_file($part);
 

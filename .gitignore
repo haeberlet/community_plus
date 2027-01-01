@@ -5,3 +5,4 @@ dist/
 /KONZEPT*.md
 /NOTES.md
 temp/*
+__pycache__/
